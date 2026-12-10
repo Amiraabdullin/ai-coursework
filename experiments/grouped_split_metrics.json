@@ -1,0 +1,8 @@
+{
+  "train": 69352,
+  "test": 17340,
+  "overlapping_normalized_texts": 0,
+  "accuracy": 0.7444059976931949,
+  "macro_f1": 0.7455433605144576,
+  "mae": 0.6291348579944173
+}

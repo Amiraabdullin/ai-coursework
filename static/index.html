@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>local WebUI</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Marked for markdown parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .recording-pulse {
+      animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    /* Lightbox smooth cursor */
+    .lightbox-viewport {
+      cursor: grab;
+      user-select: none;
+    }
+    .lightbox-viewport.grabbing {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="bg-[#f4f5f8] text-[#1e293b] antialiased h-screen flex overflow-hidden">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside id="sidebar" class="w-80 bg-white border-r border-slate-200 flex flex-col justify-between flex-shrink-0 transition-all duration-300">
+    <div class="flex flex-col h-full overflow-hidden">
+      
+      <!-- Top Title -->
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shadow-sm">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          </div>
+          <span class="font-semibold text-slate-800 text-base tracking-tight">local WebUI</span>
+        </div>
+      </div>
+
+      <!-- + Новый чат Button -->
+      <div class="px-4 pt-3 pb-2">
+        <button onclick="startNewChat()" class="w-full py-2.5 px-3 bg-indigo-50/70 hover:bg-indigo-100/70 border border-indigo-200/80 text-indigo-700 rounded-xl text-sm font-medium flex items-center justify-center space-x-2 transition shadow-xs group">
+          <i data-lucide="plus" class="w-4 h-4 text-indigo-600 transition-transform group-hover:rotate-90 duration-200"></i>
+          <span>Новый чат</span>
+        </button>
+      </div>
+
+      <!-- Mode Selector (Scrollable) -->
+      <div class="flex-1 overflow-y-auto custom-scrollbar px-3 py-2 space-y-4">
+        
+        <div>
+          <div class="text-[11px] font-semibold tracking-wider text-slate-400 uppercase px-2 mb-2">
+            МОДЕЛЬ / РЕЖИМ
+          </div>
+          <div class="space-y-1.5" id="modeList">
+
+            <!-- Mode 1: RAG ML -->
+            <div onclick="selectMode('rag')" id="mode-rag" class="mode-item cursor-pointer p-2.5 rounded-xl border border-transparent hover:bg-slate-50 transition">
+              <div class="flex items-start space-x-2.5">
+                <input type="radio" name="modeRadio" id="radio-rag" class="mt-1 text-indigo-600 focus:ring-indigo-500 pointer-events-none">
+                <div>
+                  <div class="text-sm font-semibold text-slate-800 flex items-center space-x-1">
+                    <span>RAG • База ML</span>
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5 leading-snug">
+                    Поиск в PostgreSQL pgvector по 3 файлам базы знаний
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mode 2: Base LLM -->
+            <div onclick="selectMode('base')" id="mode-base" class="mode-item cursor-pointer p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/50 transition">
+              <div class="flex items-start space-x-2.5">
+                <input type="radio" name="modeRadio" id="radio-base" checked class="mt-1 text-indigo-600 focus:ring-indigo-500 pointer-events-none">
+                <div>
+                  <div class="text-sm font-semibold text-slate-800" id="mode-base-title">
+                    Базовый диалог (Ministral 3B)
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5 leading-snug">
+                    Прямой запрос к выбранной нейросети без контекста базы
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mode 3: Voice Assistant -->
+            <div onclick="selectMode('voice')" id="mode-voice" class="mode-item cursor-pointer p-2.5 rounded-xl border border-transparent hover:bg-slate-50 transition">
+              <div class="flex items-start space-x-2.5">
+                <input type="radio" name="modeRadio" id="radio-voice" class="mt-1 text-indigo-600 focus:ring-indigo-500 pointer-events-none">
+                <div>
+                  <div class="text-sm font-semibold text-slate-800">
+                    Голосовой ассистент
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5 leading-snug">
+                    Голосовой диалог: распознавание Whisper + синтез речи
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mode 4: Photo / Vision -->
+            <div onclick="selectMode('vision')" id="mode-vision" class="mode-item cursor-pointer p-2.5 rounded-xl border border-transparent hover:bg-slate-50 transition">
+              <div class="flex items-start space-x-2.5">
+                <input type="radio" name="modeRadio" id="radio-vision" class="mt-1 text-indigo-600 focus:ring-indigo-500 pointer-events-none">
+                <div>
+                  <div class="text-sm font-semibold text-slate-800">
+                    Фото / Vision
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5 leading-snug">
+                    Детекция объектов (люди, машины, чашки...) по запросу
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mode 5: Art / Image Gen -->
+            <div onclick="selectMode('art')" id="mode-art" class="mode-item cursor-pointer p-2.5 rounded-xl border border-transparent hover:bg-slate-50 transition">
+              <div class="flex items-start space-x-2.5">
+                <input type="radio" name="modeRadio" id="radio-art" class="mt-1 text-indigo-600 focus:ring-indigo-500 pointer-events-none">
+                <div>
+                  <div class="text-sm font-semibold text-slate-800">
+                    Генерация картинок
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5 leading-snug">
+                    AI Art & Фото по описанию (авто-промпт)
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mode 6: AI Avatar (Video) -->
+            <div onclick="selectMode('avatar')" id="mode-avatar" class="mode-item cursor-pointer p-2.5 rounded-xl border border-transparent hover:bg-slate-50 transition">
+              <div class="flex items-start space-x-2.5">
+                <input type="radio" name="modeRadio" id="radio-avatar" class="mt-1 text-indigo-600 focus:ring-indigo-500 pointer-events-none">
+                <div>
+                  <div class="text-sm font-semibold text-slate-800">
+                    Говорящий ИИ-Аватар
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5 leading-snug">
+                    Анна или ваше фото с Lip-Sync
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mode 7: Sentiment & Product Rating -->
+            <div onclick="selectMode('sentiment')" id="mode-sentiment" class="mode-item cursor-pointer p-2.5 rounded-xl border border-transparent hover:bg-slate-50 transition">
+              <div class="flex items-start space-x-2.5">
+                <input type="radio" name="modeRadio" id="radio-sentiment" class="mt-1 text-indigo-600 focus:ring-indigo-500 pointer-events-none">
+                <div>
+                  <div class="text-sm font-semibold text-slate-800">
+                    Анализ отзывов и рейтинг
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5 leading-snug">
+                    Тональность, прогноз оценки 1–5★ и XAI-разбор
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Chat History List (Interactive Multi-Chat) -->
+        <div>
+          <div class="flex items-center justify-between px-2 mb-2">
+            <span class="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">ИСТОРИЯ ЧАТА</span>
+            <button onclick="clearAllChats()" title="Очистить все диалоги" class="text-xs text-slate-400 hover:text-rose-600 transition">Очистить</button>
+          </div>
+          <div class="space-y-1" id="historyList">
+            <!-- Dynamic chats injected here -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom Status Bar -->
+      <div class="p-3.5 bg-slate-50 border-t border-slate-200 text-[11px] space-y-1.5 font-medium">
+        <div class="flex items-center justify-between text-slate-600">
+          <span>PostgreSQL (pgvector):</span>
+          <span id="status-postgres" class="flex items-center space-x-1.5 font-semibold text-emerald-600" title="Векторная база активна: 13 чанков ML">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="postgres-text">Подключено</span>
+          </span>
+        </div>
+        <div class="flex items-center justify-between text-slate-600">
+          <span>Ollama:</span>
+          <span id="status-ollama" class="flex items-center space-x-1.5 font-semibold text-emerald-600">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="ollama-text">Готово</span>
+          </span>
+        </div>
+        <div class="pt-1 text-slate-400 text-[10px] flex items-center justify-between border-t border-slate-200/60 mt-1">
+          <span>Порт 8000 • Локальная среда</span>
+          <span class="flex items-center space-x-1 text-emerald-600 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span>Online</span>
+          </span>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="flex-1 flex flex-col h-full bg-gradient-to-b from-slate-50 via-white to-slate-100 overflow-hidden relative">
+    
+    <!-- Top Header -->
+    <header class="h-14 border-b border-slate-200/80 bg-white/70 backdrop-blur-md flex items-center justify-between px-6 z-10">
+      <div class="flex items-center space-x-3">
+        <button onclick="toggleSidebar()" title="Боковая панель" class="text-slate-400 hover:text-slate-600 transition p-1 rounded-lg hover:bg-slate-100">
+          <i data-lucide="panel-left" class="w-5 h-5"></i>
+        </button>
+        <span id="currentModeHeader" class="text-sm font-medium text-slate-700">
+          Режим: Базовый диалог (Ministral 3B)
+        </span>
+      </div>
+      <div class="flex items-center space-x-3 text-xs">
+        <!-- Model Selector Dropdown -->
+        <div class="flex items-center space-x-2 bg-slate-100/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 shadow-xs hover:border-indigo-300 transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-600"></i>
+          <span class="text-slate-500 font-medium text-[11px]">Модель:</span>
+          <select id="modelSelect" onchange="changeModel(this.value)" class="bg-transparent font-semibold text-slate-700 text-xs outline-none cursor-pointer pr-1">
+            <option value="ministral-3:3b">Ministral 3B (1.9 GB)</option>
+            <option value="qwen2.5:3b">Qwen 2.5 3B (1.9 GB)</option>
+          </select>
+        </div>
+
+        <span class="px-2.5 py-1 bg-slate-100 rounded-full border border-slate-200 font-medium text-slate-600 flex items-center space-x-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span>RTX 3050 Ti • CUDA</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Chat Messages Scroll Area -->
+    <div id="chatScrollArea" class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-6">
+      
+      <!-- Welcome Screen (Shown when active chat is empty) -->
+      <div id="welcomeScreen" class="h-full flex flex-col items-center justify-center text-center max-w-xl mx-auto space-y-4 my-auto py-12">
+        <div class="inline-flex items-center space-x-1.5 px-3 py-1 bg-white rounded-full border border-slate-200 text-xs font-medium text-slate-600 shadow-sm">
+          <i data-lucide="cpu" class="w-3.5 h-3.5 text-indigo-500"></i>
+          <span>local WebUI</span>
+        </div>
+        <h1 class="text-3xl font-bold text-slate-800 tracking-tight">
+          Чем я могу помочь?
+        </h1>
+        <p id="welcomeDescription" class="text-sm text-slate-500 leading-relaxed">
+          Задайте любой вопрос. Ответ формируется напрямую нейросетью без обращения к базе данных.
+        </p>
+        
+        <!-- Quick Starter Prompts -->
+        <div class="pt-4 flex flex-wrap justify-center gap-2 max-w-lg" id="starterPrompts">
+          <!-- Dynamically updated per mode -->
+        </div>
+      </div>
+
+      <!-- Messages Container -->
+      <div id="messagesContainer" class="max-w-3xl mx-auto space-y-5 hidden">
+        <!-- Messages injected here dynamically -->
+      </div>
+
+    </div>
+
+    <!-- Avatar Mode Active Toolbar (Photo Upload & Lip-Sync Config) -->
+    <div id="avatarControlBar" class="hidden max-w-3xl mx-auto w-full px-6 mb-2">
+      <div class="flex items-center justify-between bg-white border border-indigo-200 rounded-xl p-2.5 shadow-sm">
+        <div class="flex items-center space-x-3">
+          <div class="relative group cursor-pointer" onclick="openLightbox(getActiveAvatarThumb(), 'Текущий аватар')">
+            <img id="avatarThumbImg" src="/static/avatars/avatar_girl.jpg" alt="avatar" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shadow-xs">
+            <div class="absolute inset-0 bg-black/40 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition text-white">
+              <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+            </div>
+          </div>
+          <div class="text-xs">
+            <div class="flex items-center space-x-2">
+              <span id="avatarTitle" class="font-semibold text-slate-800">Аватар: Анна (ИИ-Ассистент)</span>
+              <span id="avatarCustomBadge" class="hidden px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-medium rounded-full border border-emerald-200">Пользовательское фото</span>
+            </div>
+            <p id="avatarDesc" class="text-slate-400 text-[11px] mt-0.5">Синхронизация губ под текст. Загрузите своё фото или нажмите «Оживить» под картинкой.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-2 flex-shrink-0">
+          <select id="avatarVoiceSelect" onchange="selectedAvatarVoice = this.value" class="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 text-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-400">
+            <option value="ru-RU-SvetlanaNeural">Женский (Светлана)</option>
+            <option value="ru-RU-DmitryNeural">Мужской (Дмитрий)</option>
+          </select>
+
+          <button onclick="document.getElementById('avatarFileInput').click()" class="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-medium border border-indigo-200 transition shadow-xs" title="Загрузить собственное фото">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Загрузить фото</span>
+          </button>
+
+          <button id="btnResetAvatar" onclick="resetAvatarToAnna()" class="hidden p-1.5 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-lg border border-transparent hover:border-rose-200 transition" title="Сбросить на Анну">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden File Input specifically for Avatar Photo Upload -->
+    <input type="file" id="avatarFileInput" accept="image/*" class="hidden" onchange="handleAvatarFileSelected(event)">
+
+    <!-- Sentiment & Rating Batch Analysis Bar -->
+    <div id="sentimentControlBar" class="hidden max-w-3xl mx-auto w-full px-6 mb-2">
+      <div class="bg-white/95 backdrop-blur border border-emerald-200/80 rounded-2xl p-2.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-800">Анализатор отзывов (RuReviews ML + Ollama)</div>
+            <div class="text-[10px] text-slate-500">Введите один отзыв ниже или загрузите файл (.csv / .txt) для пакетного прогноза рейтинга</div>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button onclick="document.getElementById('sentimentFileInput').click()" class="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-medium transition shadow-xs">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Загрузить CSV / TXT</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <input type="file" id="sentimentFileInput" accept=".csv,.tsv,.txt" class="hidden" onchange="handleSentimentFileSelected(event)">
+
+    <!-- Image Attachment Preview Box (if user selects an image) -->
+    <div id="imagePreviewBar" class="hidden max-w-3xl mx-auto w-full px-6 mb-2">
+      <div class="flex items-center justify-between bg-white border border-indigo-200 rounded-xl p-2.5 shadow-sm">
+        <div class="flex items-center space-x-3">
+          <div class="relative group cursor-pointer" onclick="openLightbox(attachedImageB64, 'Прикрепленное фото')">
+            <img id="previewImg" src="" alt="preview" class="w-12 h-12 rounded-lg object-cover border border-slate-200">
+            <div class="absolute inset-0 bg-black/40 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition text-white">
+              <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+            </div>
+          </div>
+          <div class="text-xs">
+            <span class="font-medium text-slate-700">Изображение прикреплено</span>
+            <p class="text-slate-400 text-[10px]">Нажмите на изображение, чтобы увеличить.</p>
+          </div>
+        </div>
+        <button onclick="removeAttachedImage()" class="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-600 transition" title="Удалить фото">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="reviewDraftPanel" class="hidden mt-2 rounded-xl border border-emerald-200 bg-white p-3">
+        <label for="reviewDraftText" class="block text-sm font-semibold text-slate-800">Текст отзыва со скриншота</label>
+        <textarea id="reviewDraftText" rows="3" oninput="updateReviewDraftSubmit()" onpaste="handleImagePaste(event)"
+          class="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm focus:border-emerald-500 focus:outline-none disabled:bg-slate-50"
+          placeholder="Введите или исправьте текст отзыва" aria-describedby="reviewDraftStatus"></textarea>
+        <div class="mt-1 flex flex-wrap items-center justify-between gap-2">
+          <span id="reviewDraftStatus" role="status" class="text-xs text-slate-600"></span>
+          <button id="reviewDraftSubmit" type="button" onclick="sendMessage()" disabled
+            class="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-50">Анализировать текст</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden File Input for Image Upload -->
+    <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="handleImageSelected(event)">
+
+    <!-- Audio Element for Voice Mode Playback -->
+    <audio id="audioPlayer" class="hidden"></audio>
+
+    <!-- Bottom Input Area -->
+    <div class="p-6 bg-gradient-to-t from-white via-white/90 to-transparent">
+      <div class="max-w-3xl mx-auto">
+        <div class="bg-white/90 backdrop-blur border border-slate-300/80 rounded-2xl shadow-lg p-2.5 transition-all focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100">
+          
+          <div class="flex items-center space-x-2">
+            <!-- Text Input -->
+            <input 
+              type="text" 
+              id="chatInput" 
+              placeholder="Спросите о машинном обучении..." 
+              onpaste="handleImagePaste(event)"
+              onkeydown="if(event.key === 'Enter') sendMessage()"
+              class="flex-1 bg-transparent border-0 focus:ring-0 text-sm text-slate-800 placeholder-slate-400 px-3 py-2 outline-none"
+            >
+
+            <!-- Mode Badge Inside Input -->
+            <div id="inputModeBadge" class="px-2.5 py-1 bg-slate-100 text-slate-600 text-xs font-medium rounded-lg border border-slate-200/80 flex items-center space-x-1 flex-shrink-0">
+              <span id="badgeText">Ministral 3B</span>
+            </div>
+
+            <!-- Image Attach Button -->
+            <button onclick="document.getElementById('imageInput').click()" title="Прикрепить изображение (Ctrl+V в поле сообщения)" class="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition">
+              <i data-lucide="image" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Microphone Button (Real-time Speech Recognition) -->
+            <button id="micBtn" onclick="toggleSpeechRecording()" title="Голосовой ввод" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition">
+              <i data-lucide="mic" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Send Button -->
+            <button onclick="sendMessage()" title="Отправить" class="p-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition shadow-sm flex items-center justify-center">
+              <i data-lucide="arrow-up" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+        </div>
+        <div class="text-center mt-2 text-[11px] text-slate-400">
+          Локальный интерфейс • На базе Ministral 3B, Whisper, YOLOv8 и pgvector
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ================= IMAGE LIGHTBOX / ZOOM VIEWER ================= -->
+  <div id="imageLightbox" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden flex flex-col items-center justify-between p-4 select-none">
+    
+    <!-- Top Lightbox Bar -->
+    <div class="w-full flex items-center justify-between text-white px-2 py-1 max-w-6xl">
+      <div class="flex items-center space-x-3">
+        <span class="text-sm font-semibold tracking-wide text-slate-200" id="lightboxTitle">Просмотр фото</span>
+        <span id="lightboxZoomLevel" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-indigo-300 border border-slate-700 font-mono">100%</span>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button onclick="zoomLightbox(0.25)" title="Приблизить (+)" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition">
+          <i data-lucide="zoom-in" class="w-4 h-4"></i>
+        </button>
+        <button onclick="zoomLightbox(-0.25)" title="Отдалить (-)" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition">
+          <i data-lucide="zoom-out" class="w-4 h-4"></i>
+        </button>
+        <button onclick="resetLightboxZoom()" title="Сбросить масштаб (1:1)" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+        <a id="lightboxDownloadBtn" download="image.jpg" href="#" title="Скачать картинку" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+        </a>
+        <button onclick="closeLightbox()" title="Закрыть (ESC)" class="p-2 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-white transition ml-2">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Interactive Canvas / Viewport for Zoom & Pan -->
+    <div 
+      id="lightboxViewport" 
+      class="lightbox-viewport flex-1 w-full flex items-center justify-center overflow-hidden relative"
+      onmousedown="startPan(event)"
+      onmousemove="doPan(event)"
+      onmouseup="stopPan()"
+      onmouseleave="stopPan()"
+      ondblclick="toggleDoubleZoom(event)"
+    >
+      <img 
+        id="lightboxImg" 
+        src="" 
+        alt="Full resolution preview" 
+        class="max-w-none max-h-[85vh] transition-transform duration-75 select-none pointer-events-auto rounded-lg shadow-2xl object-contain"
+        draggable="false"
+      >
+    </div>
+
+    <!-- Bottom Controls & Instructions -->
+    <div class="text-[11px] text-slate-400 py-1 flex items-center space-x-3">
+      <span>Колесико мыши: масштаб</span>
+      <span>•</span>
+      <span>Зажмите мышь: панорама</span>
+      <span>•</span>
+      <span>Двойной клик: 2.5x зум</span>
+      <span>•</span>
+      <span><kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-slate-300">ESC</kbd> закрыть</span>
+    </div>
+
+  </div>
+
+  <!-- ================= SCRIPTS ================= -->
+  <script src="/static/review-tools.js"></script>
+  <script>
+    // --- STATE MANAGEMENT ---
+    let currentMode = 'base';
+    let attachedImageB64 = null;
+    let isRecording = false;
+    let recognition = null;
+
+    // LLM Model State
+    let selectedModel = localStorage.getItem('local_webui_selected_model') || 'ministral-3:3b';
+    let availableModels = [];
+
+    // Multi-Chat State
+    let chats = [];
+    let activeChatId = null;
+
+    // Lightbox Pan & Zoom State
+    let zoomScale = 1.0;
+    let panX = 0;
+    let panY = 0;
+    let isPanning = false;
+    let startX = 0;
+    let startY = 0;
+
+    const modeDescriptions = {
+      'base': {
+        title: 'Режим: Базовый диалог (Ministral 3B)',
+        badge: 'Ministral 3B',
+        welcome: 'Задайте любой вопрос. Ответ формируется напрямую выбранной нейросетью без обращения к базе данных.',
+        placeholder: 'Спросите о чем угодно...',
+        starters: [
+          'Расскажи о себе и своих возможностях',
+          'Объясни квантование нейросетей простыми словами',
+          'Как работает механизм внимания Attention?'
+        ]
+      },
+      'rag': {
+        title: 'Режим: RAG • База ML',
+        badge: 'RAG (pgvector)',
+        welcome: 'Поиск по базе знаний ML (PostgreSQL + pgvector). Вопросы по переобучению, регуляризации, архитектурам и алгоритмам.',
+        placeholder: 'Спросите о машинном обучении...',
+        starters: [
+          'Что такое переобучение и как с ним бороться?',
+          'Какие методы регуляризации существуют?',
+          'В чем разница между CNN и трансформерами?'
+        ]
+      },
+      'voice': {
+        title: 'Режим: Голосовой ассистент',
+        badge: 'Whisper + TTS',
+        welcome: 'Голосовой диалог. Нажмите на микрофон внизу, скажите вопрос, и ассистент ответит голосом.',
+        placeholder: 'Говорите или напишите сообщение...',
+        starters: [
+          'Привет! Расскажи кратко, какая сегодня погода для обучения нейросетей?',
+          'Объясни разницу между supervised и unsupervised learning'
+        ]
+      },
+      'vision': {
+        title: 'Режим: Фото / Vision',
+        badge: 'YOLOv8 Vision',
+        welcome: 'Детекция объектов на фотографиях по вашему запросу. Прикрепите фото и напишите, что найти: например, "найди только людей", "машины", "автобус", или оставьте запрос пустым для поиска всех объектов.',
+        placeholder: 'Например: "найди только людей", "машины", "автобус" или пусто для всех...',
+        starters: [
+          'Найди только людей',
+          'Найди машины и транспорт',
+          'Найди все объекты на снимке'
+        ]
+      },
+      'art': {
+        title: 'Режим: Генерация картинок (AI Art)',
+        badge: 'AI Art Generator',
+        welcome: 'Создавайте фото и арты с помощью искусственного интеллекта. Промпты автоматически обогащаются и переводятся локальной LLM на английский язык с кинематографическими деталями.',
+        placeholder: 'Опишите изображение (на русском или английском)...',
+        starters: [
+          'Киберпанк кот в неоновом ночном городе',
+          'Портрет робота-ученого в футуристической лаборатории',
+          'Уютная кофейня в осеннем лесу, масляная живопись'
+        ]
+      },
+      'avatar': {
+        title: 'Режим: Говорящий ИИ-Аватар (Видео со звуком)',
+        badge: 'Lip-Sync Аватар',
+        welcome: 'Говорящий цифровой аватар (Анна или ваше собственное загруженное фото) с автоматическим распознаванием лица и синхронизацией движения губ под произносимый текст (lip-sync).',
+        placeholder: 'Напишите текст или вопрос для озвучивания аватаром...',
+        starters: [
+          'Привет! Расскажи о себе и как ты устроена?',
+          'Что такое искусственный интеллект и глубокое обучение?',
+          'Какая сегодня погода в мире технологий?'
+        ]
+      },
+      'sentiment': {
+        title: 'Режим: Анализ тональности и прогнозирование рейтинга',
+        badge: 'Sentiment & ★',
+        welcome: 'Определение тональности (Негативный / Нейтральный / Позитивный), прогноз рейтинга товара по 5-звёздочной шкале (TF-IDF + LogisticRegression на 86 тыс. отзывов RuReviews), выделение ключевых слов-триггеров (XAI) и рекомендация продавцу от LLM.',
+        placeholder: 'Введите отзыв или вставьте скриншот (Ctrl+V)...',
+        starters: [
+          'Качество отличное, ткань приятная к телу, швы ровные, доставка быстрая! Буду заказывать еще.',
+          'Обычная вещь за свои деньги, цвет немного отличается от фото, но в целом пойдет.',
+          'Ужасная синтетика, нитки торчат, размер совсем не соответствует, товар пришел с браком!'
+        ]
+      }
+    };
+
+    // --- INITIALIZATION ---
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      initSpeechRecognition();
+      initLightboxEvents();
+      loadAvailableModels();
+      initChats();
+      checkStatus();
+      setInterval(checkStatus, 5000);
+    });
+
+    // --- MODEL SELECTION ---
+    async function loadAvailableModels() {
+      try {
+        const res = await fetch('/api/models');
+        const data = await res.json();
+        availableModels = data.models || [];
+        const select = document.getElementById('modelSelect');
+        if (select && availableModels.length > 0) {
+          select.innerHTML = availableModels.map(m => `
+            <option value="${m.name}" ${m.name === selectedModel ? 'selected' : ''}>
+              ${m.displayName} (${m.size} GB)
+            </option>
+          `).join('');
+        }
+      } catch (e) {
+        console.error("Failed to fetch models", e);
+      }
+      updateModelUI();
+    }
+
+    function changeModel(modelName) {
+      selectedModel = modelName;
+      localStorage.setItem('local_webui_selected_model', modelName);
+      updateModelUI();
+    }
+
+    function updateModelUI() {
+      const m = availableModels.find(x => x.name === selectedModel);
+      const displayName = m ? m.displayName : (selectedModel.includes('qwen') ? 'Qwen 2.5 (3B)' : 'Ministral 3B');
+      
+      modeDescriptions['base'].title = `Режим: Базовый диалог (${displayName})`;
+      modeDescriptions['base'].badge = displayName;
+
+      if (currentMode === 'base') {
+        document.getElementById('currentModeHeader').innerText = `Режим: Базовый диалог (${displayName})`;
+        document.getElementById('badgeText').innerText = displayName;
+      }
+      
+      const baseTitle = document.getElementById('mode-base-title');
+      if (baseTitle) baseTitle.innerText = `Базовый диалог (${displayName})`;
+
+      const olEl = document.getElementById('ollama-text');
+      if (olEl) olEl.innerText = `Готово (${displayName})`;
+    }
+
+    // --- MULTI-CHAT SYSTEM ---
+    function initChats() {
+      const stored = localStorage.getItem('local_webui_chats');
+      if (stored) {
+        try {
+          chats = JSON.parse(stored);
+        } catch (e) {
+          chats = [];
+        }
+      }
+
+      // Seed with initial chat if none exists
+      if (!chats || chats.length === 0) {
+        const seedChat = {
+          id: 'chat_' + Date.now(),
+          title: 'Новый диалог',
+          mode: 'base',
+          createdAt: Date.now(),
+          messages: []
+        };
+        chats = [seedChat];
+        activeChatId = seedChat.id;
+        saveChats();
+      } else {
+        const storedActiveId = localStorage.getItem('local_webui_active_chat');
+        if (storedActiveId && chats.some(c => c.id === storedActiveId)) {
+          activeChatId = storedActiveId;
+        } else {
+          activeChatId = chats[0].id;
+        }
+      }
+
+      renderHistorySidebar();
+      renderActiveChat();
+    }
+
+    function saveChats() {
+      localStorage.setItem('local_webui_chats', JSON.stringify(chats));
+      localStorage.setItem('local_webui_active_chat', activeChatId);
+    }
+
+    function startNewChat() {
+      const newId = 'chat_' + Date.now();
+      const newChat = {
+        id: newId,
+        title: 'Новый диалог',
+        mode: currentMode || 'base',
+        createdAt: Date.now(),
+        messages: []
+      };
+      chats.unshift(newChat); // Put new chat at the top
+      activeChatId = newId;
+      saveChats();
+
+      renderHistorySidebar();
+      renderActiveChat();
+      removeAttachedImage();
+      const input = document.getElementById('chatInput');
+      input.value = '';
+      input.focus();
+    }
+
+    function switchChat(chatId) {
+      if (activeChatId === chatId) return;
+      removeAttachedImage();
+      activeChatId = chatId;
+      saveChats();
+      renderHistorySidebar();
+      renderActiveChat();
+    }
+
+    function deleteChat(chatId, event) {
+      if (event) event.stopPropagation();
+      forgetReviewBatches(chats.filter(c => c.id === chatId));
+      if (activeChatId === chatId) removeAttachedImage();
+      chats = chats.filter(c => c.id !== chatId);
+      if (chats.length === 0) {
+        startNewChat();
+        return;
+      }
+      if (activeChatId === chatId) {
+        activeChatId = chats[0].id;
+      }
+      saveChats();
+      renderHistorySidebar();
+      renderActiveChat();
+    }
+
+    function clearAllChats() {
+      if (confirm("Вы уверены, что хотите удалить все диалоги из истории?")) {
+        forgetReviewBatches(chats);
+        chats = [];
+        localStorage.removeItem('local_webui_chats');
+        localStorage.removeItem('local_webui_active_chat');
+        startNewChat();
+      }
+    }
+
+    function renderHistorySidebar() {
+      const list = document.getElementById('historyList');
+      if (!list) return;
+
+      if (chats.length === 0) {
+        list.innerHTML = '<div class="text-xs text-slate-400 p-2 text-center">История пуста</div>';
+        return;
+      }
+
+      list.innerHTML = chats.map(chat => {
+        const isActive = chat.id === activeChatId;
+        
+        // Mode icon
+        let icon = 'message-square';
+        if (chat.mode === 'vision') icon = 'camera';
+        else if (chat.mode === 'voice') icon = 'mic';
+        else if (chat.mode === 'rag') icon = 'book-open';
+        else if (chat.mode === 'art') icon = 'palette';
+        else if (chat.mode === 'avatar') icon = 'video';
+        else if (chat.mode === 'sentiment') icon = 'star';
+
+        const activeClasses = isActive 
+          ? 'bg-indigo-50 border border-indigo-200/90 text-indigo-900 font-medium shadow-xs' 
+          : 'border border-transparent hover:bg-slate-100 text-slate-600';
+
+        const iconColor = isActive ? 'text-indigo-600' : 'text-slate-400';
+
+        return `
+          <div 
+            onclick="switchChat('${chat.id}')" 
+            class="group flex items-center justify-between px-2.5 py-2 text-xs rounded-xl cursor-pointer transition ${activeClasses}"
+          >
+            <div class="flex items-center space-x-2 truncate pr-2">
+              <i data-lucide="${icon}" class="w-3.5 h-3.5 ${iconColor} flex-shrink-0"></i>
+              <span class="truncate">${escapeHtml(chat.title || 'Новый диалог')}</span>
+            </div>
+            <button 
+              onclick="deleteChat('${chat.id}', event)" 
+              title="Удалить диалог" 
+              class="opacity-0 group-hover:opacity-100 p-1 hover:text-rose-600 text-slate-400 rounded transition flex-shrink-0"
+            >
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function renderActiveChat() {
+      const chat = chats.find(c => c.id === activeChatId);
+      if (!chat) return;
+
+      // Sync active chat mode
+      if (chat.mode && chat.mode !== currentMode) {
+        selectMode(chat.mode, false);
+      }
+
+      const welcomeScreen = document.getElementById('welcomeScreen');
+      const container = document.getElementById('messagesContainer');
+
+      if (!chat.messages || chat.messages.length === 0) {
+        welcomeScreen.classList.remove('hidden');
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        renderStarterPrompts();
+      } else {
+        welcomeScreen.classList.add('hidden');
+        container.classList.remove('hidden');
+        container.innerHTML = '';
+
+        chat.messages.forEach(msg => {
+          if (msg.role === 'user') {
+            appendUserMessageToDOM(msg.text, msg.img);
+          } else if (msg.role === 'assistant') {
+            appendAssistantMessageToDOM(msg.data);
+          }
+        });
+        scrollToBottom();
+      }
+    }
+
+    function renderStarterPrompts() {
+      const starters = modeDescriptions[currentMode]?.starters || [];
+      const container = document.getElementById('starterPrompts');
+      if (!container) return;
+      container.innerHTML = starters.map(s => `
+        <button onclick="useStarterPrompt('${escapeHtml(s)}')" class="px-3 py-1.5 text-xs bg-white hover:bg-indigo-50/70 border border-slate-200 hover:border-indigo-200 rounded-full text-slate-600 hover:text-indigo-600 transition shadow-xs text-left">
+          ${escapeHtml(s)}
+        </button>
+      `).join('');
+    }
+
+    function useStarterPrompt(text) {
+      document.getElementById('chatInput').value = text;
+      sendMessage();
+    }
+
+    // Toggle Sidebar
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      sidebar.classList.toggle('-ml-80');
+    }
+
+    // Select Mode
+    function selectMode(mode, updateChat = true) {
+      const sentimentChanged = (currentMode === 'sentiment') !== (mode === 'sentiment');
+      currentMode = mode;
+      if (sentimentChanged && attachedImageB64) refreshReviewDraft();
+      
+      // Update radio and active styles
+      ['rag', 'base', 'voice', 'vision', 'art', 'avatar', 'sentiment'].forEach(m => {
+        const el = document.getElementById(`mode-${m}`);
+        const radio = document.getElementById(`radio-${m}`);
+        if (el && radio) {
+          if (m === mode) {
+            el.className = 'mode-item cursor-pointer p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/50 transition';
+            radio.checked = true;
+          } else {
+            el.className = 'mode-item cursor-pointer p-2.5 rounded-xl border border-transparent hover:bg-slate-50 transition';
+            radio.checked = false;
+          }
+        }
+      });
+
+      // Update Header & Welcome
+      const info = modeDescriptions[mode] || modeDescriptions['base'];
+      document.getElementById('currentModeHeader').innerText = info.title;
+      document.getElementById('badgeText').innerText = info.badge;
+      document.getElementById('welcomeDescription').innerText = info.welcome;
+      document.getElementById('chatInput').placeholder = info.placeholder;
+
+      // Show or hide Avatar Toolbar & Sentiment Toolbar
+      const avatarBar = document.getElementById('avatarControlBar');
+      if (avatarBar) {
+        if (mode === 'avatar') {
+          avatarBar.classList.remove('hidden');
+          if (window.lucide) lucide.createIcons();
+        } else {
+          avatarBar.classList.add('hidden');
+        }
+      }
+      const sentBar = document.getElementById('sentimentControlBar');
+      if (sentBar) {
+        if (mode === 'sentiment') {
+          sentBar.classList.remove('hidden');
+          if (window.lucide) lucide.createIcons();
+        } else {
+          sentBar.classList.add('hidden');
+        }
+      }
+
+      // Update active chat mode
+      if (updateChat && activeChatId) {
+        const chat = chats.find(c => c.id === activeChatId);
+        if (chat) {
+          chat.mode = mode;
+          saveChats();
+          renderHistorySidebar();
+        }
+      }
+
+      renderStarterPrompts();
+    }
+
+    // --- IMAGE ATTACHMENT ---
+    function handleImagePaste(event) {
+      const clipboard = event.clipboardData;
+      if (!clipboard) return;
+
+      const imageItem = Array.from(clipboard.items).find(
+        item => item.kind === 'file' && item.type.startsWith('image/')
+      );
+      const file = imageItem?.getAsFile() ?? Array.from(clipboard.files).find(
+        file => file.type.startsWith('image/')
+      );
+      if (!file) return;
+
+      event.preventDefault();
+      attachImageFile(file);
+    }
+
+    function handleImageSelected(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (currentMode === 'avatar') {
+        handleAvatarFileSelected(event);
+        return;
+      }
+      attachImageFile(file);
+    }
+
+    function attachImageFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        attachedImageB64 = reader.result;
+        document.getElementById('previewImg').src = attachedImageB64;
+        document.getElementById('imagePreviewBar').classList.remove('hidden');
+        if (currentMode === 'sentiment') {
+          refreshReviewDraft();
+        } else if (currentMode !== 'vision') {
+          selectMode('vision');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeAttachedImage() {
+      attachedImageB64 = null;
+      document.getElementById('imageInput').value = '';
+      document.getElementById('imagePreviewBar').classList.add('hidden');
+      refreshReviewDraft();
+    }
+
+    // --- SPEECH RECOGNITION ---
+    function initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'ru-RU';
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onstart = () => {
+          isRecording = true;
+          const btn = document.getElementById('micBtn');
+          btn.className = 'p-2 bg-rose-500 text-white rounded-xl transition recording-pulse';
+        };
+
+        recognition.onresult = (event) => {
+          const transcript = event.results[0][0].transcript;
+          document.getElementById('chatInput').value = transcript;
+          if (currentMode !== 'voice') {
+            selectMode('voice');
+          }
+          sendMessage();
+        };
+
+        recognition.onerror = (e) => {
+          console.error("Speech error:", e);
+          stopSpeechRecording();
+        };
+
+        recognition.onend = () => {
+          stopSpeechRecording();
+        };
+      }
+    }
+
+    function toggleSpeechRecording() {
+      if (!recognition) {
+        alert("Голосовой ввод не поддерживается вашим браузером. Попробуйте Google Chrome или Microsoft Edge.");
+        return;
+      }
+      if (isRecording) {
+        recognition.stop();
+      } else {
+        recognition.start();
+      }
+    }
+
+    function stopSpeechRecording() {
+      isRecording = false;
+      const btn = document.getElementById('micBtn');
+      btn.className = 'p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition';
+    }
+
+    // --- STATUS CHECK ---
+    async function checkStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        
+        // PostgreSQL pgvector indicator
+        const pgEl = document.getElementById('status-postgres');
+        if (data.postgres.status === 'connected') {
+          pgEl.className = 'flex items-center space-x-1.5 font-semibold text-emerald-600';
+          pgEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span title="Векторная база активна: ${data.postgres.chunks || 13} чанков ML">Подключено</span>`;
+        } else {
+          pgEl.className = 'flex items-center space-x-1.5 font-semibold text-rose-500';
+          pgEl.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>Ошибка</span>';
+        }
+
+        // Ollama indicator
+        const olEl = document.getElementById('status-ollama');
+        const m = availableModels.find(x => x.name === selectedModel);
+        const displayName = m ? m.displayName : (selectedModel.includes('qwen') ? 'Qwen 2.5' : 'Ministral 3B');
+        if (data.ollama.status === 'ready') {
+          olEl.className = 'flex items-center space-x-1.5 font-semibold text-emerald-600';
+          olEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Готово (${displayName})</span>`;
+        } else {
+          olEl.className = 'flex items-center space-x-1.5 font-semibold text-rose-500';
+          olEl.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>Ошибка</span>';
+        }
+
+      } catch (e) {
+        console.error("Status check failed", e);
+      }
+    }
+
+    // --- SEND MESSAGE & PROCESS ---
+    async function sendMessage() {
+      const input = document.getElementById('chatInput');
+      const img = attachedImageB64;
+      const screenshotReview = currentMode === 'sentiment' && Boolean(img);
+      if (screenshotReview && document.getElementById('reviewDraftSubmit').disabled) return;
+      const text = (screenshotReview ? document.getElementById('reviewDraftText').value : input.value).trim();
+      if (!text && !img) return;
+
+      // Ensure active chat exists
+      let currentChat = chats.find(c => c.id === activeChatId);
+      if (!currentChat) {
+        startNewChat();
+        currentChat = chats[0];
+      }
+
+      // Auto-name chat on first user message
+      if (currentChat.messages.length === 0 || currentChat.title === 'Новый диалог') {
+        currentChat.title = text ? text.slice(0, 32) : 'Анализ фото';
+        currentChat.mode = currentMode;
+        renderHistorySidebar();
+      }
+
+      // Hide welcome, show chat container
+      document.getElementById('welcomeScreen').classList.add('hidden');
+      const container = document.getElementById('messagesContainer');
+      container.classList.remove('hidden');
+
+      // Add user message to state & DOM
+      const userMsg = {
+        role: 'user',
+        text: text,
+        img: img,
+        timestamp: Date.now()
+      };
+      currentChat.messages.push(userMsg);
+      saveChats();
+
+      appendUserMessageToDOM(text, img);
+
+      input.value = '';
+      removeAttachedImage();
+
+      // Loading spinner
+      const loadingId = appendLoadingIndicator();
+      scrollToBottom();
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode: currentMode,
+            message: text,
+            image: currentMode === 'avatar' ? (customAvatarB64 || null) : (screenshotReview ? null : img),
+            model: selectedModel,
+            avatar: currentMode === 'avatar' ? (customAvatarUrl || (customAvatarB64 ? 'custom' : 'girl')) : 'girl',
+            voice: currentMode === 'avatar' ? selectedAvatarVoice : 'ru-RU-SvetlanaNeural'
+          })
+        });
+
+        const data = await res.json();
+        removeLoadingIndicator(loadingId);
+
+        // Add assistant response to state & DOM
+        const assistantMsg = {
+          role: 'assistant',
+          data: data,
+          timestamp: Date.now()
+        };
+        currentChat.messages.push(assistantMsg);
+        saveChats();
+
+        appendAssistantMessageToDOM(data);
+
+        // Auto play audio for voice mode
+        if (data.audio) {
+          const player = document.getElementById('audioPlayer');
+          player.src = data.audio;
+          player.play().catch(e => console.log("Audio autoplay prevented", e));
+        }
+
+      } catch (err) {
+        removeLoadingIndicator(loadingId);
+        const errorData = {
+          answer: `⚠️ Произошла ошибка при обращении к серверу: ${err.message}`,
+          mode: currentMode
+        };
+        currentChat.messages.push({
+          role: 'assistant',
+          data: errorData,
+          timestamp: Date.now()
+        });
+        saveChats();
+        appendAssistantMessageToDOM(errorData);
+      }
+
+      scrollToBottom();
+    }
+
+    // --- DOM MESSAGE RENDERING ---
+    function appendUserMessageToDOM(text, img) {
+      const container = document.getElementById('messagesContainer');
+      const div = document.createElement('div');
+      div.className = 'flex items-start justify-end space-x-3';
+      
+      let imgHtml = '';
+      if (img) {
+        imgHtml = `
+          <div class="relative group cursor-pointer inline-block overflow-hidden rounded-xl border border-indigo-300/60 mb-2 shadow-sm" onclick="openLightbox('${img}', 'Загруженное изображение')">
+            <img src="${img}" class="max-w-xs max-h-56 rounded-xl object-cover transition-transform duration-200 group-hover:scale-105">
+            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs font-medium space-x-1 transition backdrop-blur-[2px] rounded-xl">
+              <i data-lucide="zoom-in" class="w-4 h-4"></i>
+              <span>Увеличить</span>
+            </div>
+          </div>
+        `;
+      }
+
+      div.innerHTML = `
+        <div class="max-w-xl bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm shadow-sm leading-relaxed">
+          ${imgHtml}
+          ${text ? `<div>${escapeHtml(text)}</div>` : ''}
+        </div>
+        <div class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-semibold text-xs flex-shrink-0">
+          Вы
+        </div>
+      `;
+      container.appendChild(div);
+      lucide.createIcons();
+    }
+
+    function appendAssistantMessageToDOM(data) {
+      const container = document.getElementById('messagesContainer');
+      const div = document.createElement('div');
+      div.className = 'flex items-start space-x-3';
+
+      let parsedHtml = marked.parse(data.answer || '');
+
+      // Vision Image Output with Lightbox Trigger & Zoom
+      let visionHtml = '';
+      if (data.annotated_image) {
+        visionHtml = `
+          <div class="mt-3 mb-2">
+            <div class="relative group cursor-pointer inline-block overflow-hidden rounded-xl border border-slate-300 max-w-md shadow-md" onclick="openLightbox('${data.annotated_image}', 'Детекция YOLOv8')">
+              <img src="${data.annotated_image}" class="w-full object-contain rounded-xl transition-transform duration-200 group-hover:scale-[1.02]">
+              <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs font-medium space-x-2 transition backdrop-blur-[2px] rounded-xl">
+                <i data-lucide="zoom-in" class="w-4 h-4"></i>
+                <span class="font-medium">Просмотреть поближе (Зум & Панорама)</span>
+              </div>
+            </div>
+            <div class="mt-1.5 flex items-center space-x-1.5 text-[11px] text-slate-500">
+              <i data-lucide="info" class="w-3.5 h-3.5 text-indigo-500"></i>
+              <span>Нажмите на снимок для детального осмотра и зума</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // RAG sources accordion
+      let sourcesHtml = '';
+      if (data.sources && data.sources.length > 0) {
+        const sourceItems = data.sources.map(s => `
+          <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1">
+            <div class="flex items-center justify-between font-medium text-slate-700">
+              <span>📄 ${escapeHtml(s.title)} (чанк ${s.chunk})</span>
+              <span class="text-slate-500 text-[10px]">дистанция: ${s.distance}</span>
+            </div>
+            <p class="text-slate-500 text-[11px]">${escapeHtml(s.snippet)}</p>
+          </div>
+        `).join('');
+
+        sourcesHtml = `
+          <details class="mt-3 text-xs text-slate-500 border border-slate-200 rounded-xl overflow-hidden bg-white">
+            <summary class="px-3 py-2 bg-slate-50 cursor-pointer font-medium text-slate-700 hover:bg-slate-100 select-none flex items-center justify-between">
+              <span>📚 Найдено в базе знаний PostgreSQL pgvector (${data.sources.length} фрагмента)</span>
+            </summary>
+            <div class="p-3 space-y-2 border-t border-slate-200">
+              ${sourceItems}
+            </div>
+          </details>
+        `;
+      }
+
+      // Voice Audio Playback button
+      let audioButtonHtml = '';
+      if (data.audio) {
+        audioButtonHtml = `
+          <div class="mt-3">
+            <button onclick="playVoiceAudio('${data.audio}')" class="inline-flex items-center space-x-2 px-3 py-1.5 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-medium hover:bg-indigo-100 transition shadow-xs">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+              <span>Прослушать ответ голосом</span>
+            </button>
+          </div>
+        `;
+      }
+
+      // Art Generated Image Output with Lightbox Trigger & Zoom & Animate button
+      let artHtml = '';
+      if (data.generated_image) {
+        artHtml = `
+          <div class="mt-3 mb-2 space-y-2">
+            <div class="relative group cursor-pointer inline-block overflow-hidden rounded-xl border border-slate-300 max-w-md shadow-md" onclick="openLightbox('${data.generated_image}', 'Сгенерированное изображение (AI Art)')">
+              <img src="${data.generated_image}" class="w-full object-cover rounded-xl transition-transform duration-200 group-hover:scale-[1.02]">
+              <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs font-medium space-x-2 transition backdrop-blur-[2px] rounded-xl">
+                <i data-lucide="zoom-in" class="w-4 h-4"></i>
+                <span class="font-medium">Открыть в полном размере</span>
+              </div>
+            </div>
+            <div class="flex items-center space-x-2 pt-1">
+              <a href="${data.generated_image}" download="ai_art.jpg" class="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium transition shadow-xs">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Скачать JPG</span>
+              </a>
+              <button onclick="animateWithAvatar('${data.generated_image}')" class="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 rounded-lg text-xs font-medium transition shadow-xs">
+                <i data-lucide="video" class="w-3.5 h-3.5"></i>
+                <span>🎬 Оживить в ИИ-Аватаре</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      // Avatar Video Output with HTML5 Video Player
+      let avatarHtml = '';
+      if (data.video_url) {
+        avatarHtml = `
+          <div class="mt-3 mb-2 max-w-md">
+            <div class="rounded-2xl overflow-hidden border border-slate-300 bg-black shadow-lg">
+              <video controls autoplay playsinline class="w-full h-auto aspect-square object-cover" src="${data.video_url}">
+                Ваш браузер не поддерживает встроенное видео.
+              </video>
+            </div>
+            <div class="mt-2 flex items-center justify-between text-xs text-slate-500">
+              <span class="flex items-center space-x-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-500"></i>
+                <span>Lip-sync синхронизация речи (${data.duration ? data.duration + ' сек' : 'MP4'})</span>
+              </span>
+              <a href="${data.video_url}" download="talking_avatar.mp4" class="inline-flex items-center space-x-1 text-indigo-600 hover:text-indigo-800 font-medium">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Скачать MP4</span>
+              </a>
+            </div>
+          </div>
+        `;
+      }
+
+      // Sentiment & Rating Analysis Card
+      const extractedReviewHtml = data.extracted_review
+        ? `<p class="mb-2 text-sm text-slate-600"><strong>Распознанный отзыв:</strong> ${escapeHtml(data.extracted_review)}</p>`
+        : '';
+      let sentimentHtml = '';
+      if (data.sentiment_result) {
+        const sr = data.sentiment_result;
+        const badgeColor = sr.sentiment === 'positive'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : (sr.sentiment === 'negative' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-700 border-amber-200');
+        const probs = sr.probabilities || {};
+        const aspectsHtml = reviewAspectHtml(sr.aspect_sentiments || []);
+        const triggersHtml = (sr.triggers || []).map(t =>
+          `<span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px] text-slate-700 font-mono">${escapeHtml(t.phrase)} (+${t.weight})</span>`
+        ).join('');
+
+        sentimentHtml = `
+          <div class="mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-2.5 py-1 rounded-lg border font-semibold ${badgeColor}">
+                ${escapeHtml(sr.sentiment_ru)} (${sr.confidence}%)
+              </span>
+              <div class="flex items-center space-x-1.5 font-semibold text-slate-800">
+                <span class="text-amber-500 text-sm">${'★'.repeat(sr.predicted_stars)}${'☆'.repeat(5 - sr.predicted_stars)}</span>
+                <span>${sr.predicted_rating} / 5.0</span>
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex items-center space-x-2">
+                <span class="w-20 text-slate-500">Позитив</span>
+                <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${Math.round((probs.positive || 0)*100)}%"></div></div>
+                <span class="w-10 text-right font-mono">${Math.round((probs.positive || 0)*100)}%</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <span class="w-20 text-slate-500">Нейтрал</span>
+                <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-amber-400" style="width:${Math.round((probs.neutral || 0)*100)}%"></div></div>
+                <span class="w-10 text-right font-mono">${Math.round((probs.neutral || 0)*100)}%</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <span class="w-20 text-slate-500">Негатив</span>
+                <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-rose-500" style="width:${Math.round((probs.negative || 0)*100)}%"></div></div>
+                <span class="w-10 text-right font-mono">${Math.round((probs.negative || 0)*100)}%</span>
+              </div>
+            </div>
+            ${sr.needs_review ? `<p class="rounded-lg bg-amber-50 px-2.5 py-1.5 text-amber-800">Вероятности двух классов близки. Проверьте тональность вручную.</p>` : ''}
+            ${aspectsHtml ? `<div><div class="mb-1.5 font-semibold text-slate-700">Тональность по аспектам</div><ul class="space-y-1.5">${aspectsHtml}</ul></div>` : ''}
+            ${triggersHtml ? `<div><div class="text-[11px] font-medium text-slate-500 mb-1">Ключевые слова-триггеры (XAI):</div><div class="flex flex-wrap gap-1.5">${triggersHtml}</div></div>` : ''}
+            <div class="text-[10px] text-slate-400 flex justify-between pt-1 border-t border-slate-200/70">
+              <span>${escapeHtml(sr.model_name || 'ML Pipeline')}</span>
+              <span>Инференс: ${sr.inference_ms} мс</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // Batch Sentiment Table
+      let batchHtml = '';
+      if (data.batch_result) {
+        const br = data.batch_result;
+        batchHtml = `
+          <div data-review-batch class="mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2 bg-white rounded-lg border border-slate-200"><div class="text-slate-400 text-[10px]">Отзывов</div><div class="font-bold text-slate-800 text-sm">${br.total_reviews}</div></div>
+              <div class="p-2 bg-white rounded-lg border border-slate-200"><div class="text-slate-400 text-[10px]">Средний рейтинг</div><div class="font-bold text-amber-600 text-sm">${br.avg_rating} ★</div></div>
+              <div class="p-2 bg-white rounded-lg border border-slate-200"><div class="text-slate-400 text-[10px]">Время ML</div><div class="font-bold text-emerald-600 text-sm">${br.inference_ms} мс</div></div>
+            </div>
+            <div class="flex flex-wrap items-end gap-2 pt-1">
+              <label class="text-slate-600">Тональность<select data-review-tone class="block rounded-md border border-slate-300 bg-white px-2 py-1.5"><option value="">Все</option><option value="positive">Позитивная</option><option value="neutral">Нейтральная</option><option value="negative">Негативная</option></select></label>
+              <label class="text-slate-600">Аспект<select data-review-aspect class="block max-w-[11rem] rounded-md border border-slate-300 bg-white px-2 py-1.5"><option value="">Все</option></select></label>
+              <label class="text-slate-600">Порядок<select data-review-order class="block rounded-md border border-slate-300 bg-white px-2 py-1.5"><option value="original">Как в файле</option><option value="confidence">Сначала спорные</option></select></label>
+              <button type="button" data-review-csv disabled class="rounded-md border border-emerald-300 bg-white px-2.5 py-1.5 font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">Скачать CSV</button>
+            </div>
+            <div class="overflow-x-auto max-h-72 overflow-y-auto">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead><tr class="text-slate-500"><th>#</th><th>Отзыв</th><th>Аспекты</th><th>Тональность</th><th>Рейтинг</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span data-review-count role="status" class="text-slate-600">Загрузка результатов…</span>
+              <div class="flex gap-2">
+                <button type="button" data-review-prev disabled class="rounded-md border border-slate-300 px-2 py-1 hover:bg-white disabled:opacity-50">Назад</button>
+                <button type="button" data-review-next disabled class="rounded-md border border-slate-300 px-2 py-1 hover:bg-white disabled:opacity-50">Дальше</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-slate-200 border border-slate-300 flex items-center justify-center text-slate-700 font-semibold text-xs flex-shrink-0 shadow-xs">
+          <i data-lucide="bot" class="w-4 h-4 text-indigo-600"></i>
+        </div>
+        <div class="max-w-2xl bg-white border border-slate-200 text-slate-800 rounded-2xl rounded-tl-sm px-4 py-3.5 text-sm shadow-sm leading-relaxed">
+          <div class="prose prose-sm max-w-none text-slate-800">
+            ${parsedHtml}
+          </div>
+          ${extractedReviewHtml}
+          ${sentimentHtml}
+          ${batchHtml}
+          ${visionHtml}
+          ${artHtml}
+          ${avatarHtml}
+          ${sourcesHtml}
+          ${audioButtonHtml}
+        </div>
+      `;
+      container.appendChild(div);
+      if (data.batch_result) mountReviewBatch(div.querySelector('[data-review-batch]'), data.batch_result);
+      lucide.createIcons();
+    }
+
+    function playVoiceAudio(src) {
+      const player = document.getElementById('audioPlayer');
+      player.src = src;
+      player.play();
+    }
+
+    // --- AVATAR SELECTION & INTERACTION ---
+    let selectedAvatar = 'girl';
+    let customAvatarB64 = null;
+    let customAvatarUrl = null;
+    let selectedAvatarVoice = 'ru-RU-SvetlanaNeural';
+
+    function setCustomAvatar(b64, url, label = 'Своё фото') {
+      customAvatarB64 = b64 || null;
+      customAvatarUrl = url || null;
+      const thumb = b64 || url || '/static/avatars/avatar_girl.jpg';
+
+      const thumbEl = document.getElementById('avatarThumbImg');
+      if (thumbEl) thumbEl.src = thumb;
+      const titleEl = document.getElementById('avatarTitle');
+      if (titleEl) titleEl.innerText = 'Аватар: ' + label;
+      const badgeEl = document.getElementById('avatarCustomBadge');
+      if (badgeEl) badgeEl.classList.remove('hidden');
+      const resetBtn = document.getElementById('btnResetAvatar');
+      if (resetBtn) resetBtn.classList.remove('hidden');
+
+      const input = document.getElementById('chatInput');
+      if (input) {
+        input.placeholder = 'Напишите текст, который произнесет этот аватар...';
+        input.focus();
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function resetAvatarToAnna() {
+      customAvatarB64 = null;
+      customAvatarUrl = null;
+      const thumbEl = document.getElementById('avatarThumbImg');
+      if (thumbEl) thumbEl.src = '/static/avatars/avatar_girl.jpg';
+      const titleEl = document.getElementById('avatarTitle');
+      if (titleEl) titleEl.innerText = 'Аватар: Анна (ИИ-Ассистент)';
+      const badgeEl = document.getElementById('avatarCustomBadge');
+      if (badgeEl) badgeEl.classList.add('hidden');
+      const resetBtn = document.getElementById('btnResetAvatar');
+      if (resetBtn) resetBtn.classList.add('hidden');
+
+      const input = document.getElementById('chatInput');
+      if (input) {
+        input.placeholder = 'Спросите что-нибудь у Анны...';
+      }
+    }
+
+    function getActiveAvatarThumb() {
+      return customAvatarB64 || customAvatarUrl || '/static/avatars/avatar_girl.jpg';
+    }
+
+    function handleAvatarFileSelected(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setCustomAvatar(e.target.result, null, 'Загруженное фото');
+        event.target.value = '';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function handleSentimentFileSelected(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      event.target.value = '';
+
+      let currentChat = chats.find(c => c.id === activeChatId);
+      if (!currentChat) {
+        startNewChat();
+        currentChat = chats[0];
+      }
+      if (currentChat.messages.length === 0 || currentChat.title === 'Новый диалог') {
+        currentChat.title = 'Пакетный анализ: ' + file.name.slice(0, 20);
+        currentChat.mode = 'sentiment';
+        renderHistorySidebar();
+      }
+
+      document.getElementById('welcomeScreen').classList.add('hidden');
+      const container = document.getElementById('messagesContainer');
+      container.classList.remove('hidden');
+
+      const userText = `📁 Пакетный анализ отзывов из файла: ${file.name}`;
+      currentChat.messages.push({ role: 'user', text: userText, img: null, timestamp: Date.now() });
+      saveChats();
+      appendUserMessageToDOM(userText, null);
+
+      const loadingId = appendLoadingIndicator();
+      scrollToBottom();
+
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+        const res = await fetch('/api/sentiment/batch', { method: 'POST', body: formData });
+        const batchData = await res.json();
+        removeLoadingIndicator(loadingId);
+
+        if (!res.ok) throw new Error(batchData.detail || 'Ошибка пакетного анализа');
+
+        const sc = batchData.sentiment_counts || {};
+        const data = {
+          answer: `📊 **Пакетный анализ завершён** (${batchData.total_reviews} отзывов)\n• Средний прогнозируемый рейтинг: **${batchData.avg_rating} / 5.0**\n• Позитивных: **${sc.positive || 0}**, Нейтральных: **${sc.neutral || 0}**, Негативных: **${sc.negative || 0}**`,
+          mode: 'sentiment',
+          batch_result: await storeReviewBatch(batchData)
+        };
+        if (!chats.includes(currentChat)) {
+          forgetReviewBatches([{messages: [{data}]}]);
+          return;
+        }
+        currentChat.messages.push({ role: 'assistant', data: data, timestamp: Date.now() });
+        saveChats();
+        if (activeChatId === currentChat.id) appendAssistantMessageToDOM(data);
+      } catch (err) {
+        removeLoadingIndicator(loadingId);
+        const errData = { answer: `⚠️ Ошибка загрузки файла: ${err.message}`, mode: 'sentiment' };
+        currentChat.messages.push({ role: 'assistant', data: errData, timestamp: Date.now() });
+        saveChats();
+        appendAssistantMessageToDOM(errData);
+      }
+      scrollToBottom();
+    }
+
+    function animateWithAvatar(imageUrl) {
+      selectMode('avatar');
+      setCustomAvatar(null, imageUrl, 'Сгенерированное изображение');
+      const input = document.getElementById('chatInput');
+      if (input) {
+        input.value = 'Привет! Посмотри, как я умею говорить!';
+        input.focus();
+      }
+      // Scroll to bottom so user sees input and active avatar
+      scrollToBottom();
+    }
+
+    function appendLoadingIndicator() {
+      const container = document.getElementById('messagesContainer');
+      const id = 'loading-' + Date.now();
+      const div = document.createElement('div');
+      div.id = id;
+      div.className = 'flex items-center space-x-3 text-slate-400 text-sm';
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="loader-2" class="w-4 h-4 text-indigo-500 animate-spin"></i>
+        </div>
+        <span class="text-xs text-slate-500 animate-pulse">Генерация ответа...</span>
+      `;
+      container.appendChild(div);
+      lucide.createIcons();
+      return id;
+    }
+
+    function removeLoadingIndicator(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    function scrollToBottom() {
+      const scrollArea = document.getElementById('chatScrollArea');
+      scrollArea.scrollTop = scrollArea.scrollHeight;
+    }
+
+    // --- LIGHTBOX INTERACTIVE ZOOM & PAN ---
+    function openLightbox(src, title = 'Просмотр изображения') {
+      const lightbox = document.getElementById('imageLightbox');
+      const img = document.getElementById('lightboxImg');
+      const titleEl = document.getElementById('lightboxTitle');
+      const downloadBtn = document.getElementById('lightboxDownloadBtn');
+
+      titleEl.innerText = title;
+      img.src = src;
+      downloadBtn.href = src;
+
+      // Reset transform
+      zoomScale = 1.0;
+      panX = 0;
+      panY = 0;
+      updateLightboxTransform();
+
+      lightbox.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeLightbox() {
+      const lightbox = document.getElementById('imageLightbox');
+      lightbox.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function updateLightboxTransform() {
+      const img = document.getElementById('lightboxImg');
+      const zoomText = document.getElementById('lightboxZoomLevel');
+      if (!img) return;
+
+      img.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomScale})`;
+      zoomText.innerText = Math.round(zoomScale * 100) + '%';
+    }
+
+    function zoomLightbox(delta) {
+      zoomScale = Math.min(Math.max(zoomScale + delta, 0.4), 6.0);
+      updateLightboxTransform();
+    }
+
+    function resetLightboxZoom() {
+      zoomScale = 1.0;
+      panX = 0;
+      panY = 0;
+      updateLightboxTransform();
+    }
+
+    function toggleDoubleZoom(event) {
+      if (zoomScale > 1.2) {
+        resetLightboxZoom();
+      } else {
+        zoomScale = 2.5;
+        updateLightboxTransform();
+      }
+    }
+
+    function startPan(e) {
+      if (e.target.closest('button') || e.target.closest('a')) return;
+      isPanning = true;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+      document.getElementById('lightboxViewport').classList.add('grabbing');
+    }
+
+    function doPan(e) {
+      if (!isPanning) return;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      updateLightboxTransform();
+    }
+
+    function stopPan() {
+      isPanning = false;
+      const vp = document.getElementById('lightboxViewport');
+      if (vp) vp.classList.remove('grabbing');
+    }
+
+    function initLightboxEvents() {
+      // Mouse wheel zoom
+      const vp = document.getElementById('lightboxViewport');
+      vp.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.2 : -0.2;
+        zoomLightbox(delta);
+      }, { passive: false });
+
+      // Keyboard ESC
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeLightbox();
+        }
+      });
+    }
+
+    // Helper: Escape HTML
+    function escapeHtml(text) {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>

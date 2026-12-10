@@ -1,0 +1,141 @@
+{
+  "dataset": {
+    "name": "RuReviews (sismetanin/rureviews)",
+    "total_clean_rows": 86692,
+    "train_rows": 69353,
+    "test_rows": 17339,
+    "class_counts": {
+      "positive": 29110,
+      "negative": 28879,
+      "neutral": 28703
+    },
+    "avg_word_count": 20.68,
+    "avg_char_count": 133.0
+  },
+  "models_comparison": [
+    {
+      "name": "TF-IDF (Word 1-2) + MultinomialNB",
+      "short_name": "MultinomialNB",
+      "accuracy": 0.7323,
+      "macro_f1": 0.7332,
+      "precision_macro": 0.7405,
+      "recall_macro": 0.7319,
+      "mae_rating": 0.6611,
+      "rmse_rating": 0.97,
+      "r2_rating": 0.6484,
+      "train_sec": 4.17,
+      "infer_ms_per_review": 0.0701
+    },
+    {
+      "name": "TF-IDF (Word 1-2) + LogisticRegression",
+      "short_name": "LogReg (Word)",
+      "accuracy": 0.7484,
+      "macro_f1": 0.7492,
+      "precision_macro": 0.751,
+      "recall_macro": 0.748,
+      "mae_rating": 0.6462,
+      "rmse_rating": 0.9148,
+      "r2_rating": 0.6872,
+      "train_sec": 9.69,
+      "infer_ms_per_review": 0.0625
+    },
+    {
+      "name": "TF-IDF (Word+Char) + LogisticRegression",
+      "short_name": "LogReg (Word+Char)",
+      "accuracy": 0.7511,
+      "macro_f1": 0.7518,
+      "precision_macro": 0.7536,
+      "recall_macro": 0.7506,
+      "mae_rating": 0.6214,
+      "rmse_rating": 0.9059,
+      "r2_rating": 0.6933,
+      "train_sec": 42.81,
+      "infer_ms_per_review": 0.4342
+    },
+    {
+      "name": "TF-IDF (Word+Char) + LinearSVC (Calibrated)",
+      "short_name": "LinearSVC",
+      "accuracy": 0.7501,
+      "macro_f1": 0.7503,
+      "precision_macro": 0.7513,
+      "recall_macro": 0.7496,
+      "mae_rating": 0.7218,
+      "rmse_rating": 0.9203,
+      "r2_rating": 0.6835,
+      "train_sec": 28.89,
+      "infer_ms_per_review": 0.4404
+    },
+    {
+      "name": "TF-IDF (Word+Char) + Ridge Regression",
+      "short_name": "Ridge (Regr)",
+      "accuracy": 0.7402,
+      "macro_f1": 0.7437,
+      "precision_macro": 0.7507,
+      "recall_macro": 0.7399,
+      "mae_rating": 0.6907,
+      "rmse_rating": 0.9333,
+      "r2_rating": 0.6744,
+      "train_sec": 20.34,
+      "infer_ms_per_review": 0.2227
+    }
+  ],
+  "best_model": {
+    "name": "TF-IDF (Word+Char) + LogisticRegression",
+    "classification_report": {
+      "negative": {
+        "precision": 0.7396396396396396,
+        "recall": 0.7106994459833795,
+        "f1-score": 0.7248808052269116,
+        "support": 5776.0
+      },
+      "neutral": {
+        "precision": 0.6341383275833744,
+        "recall": 0.6723567322766069,
+        "f1-score": 0.6526885356780521,
+        "support": 5741.0
+      },
+      "positive": {
+        "precision": 0.8870571729217819,
+        "recall": 0.8687736173136379,
+        "f1-score": 0.8778202013189864,
+        "support": 5822.0
+      },
+      "accuracy": 0.7510813772420555,
+      "macro avg": {
+        "precision": 0.7536117133815986,
+        "recall": 0.7506099318578747,
+        "f1-score": 0.7517965140746501,
+        "support": 17339.0
+      },
+      "weighted avg": {
+        "precision": 0.7542069068553737,
+        "recall": 0.7510813772420555,
+        "f1-score": 0.7523309087258478,
+        "support": 17339.0
+      }
+    }
+  },
+  "llm_comparison_sample60": [
+    {
+      "model": "TF-IDF + LogReg",
+      "accuracy": 0.7167,
+      "macro_f1": 0.7192,
+      "ms_per_review": 0.27,
+      "samples": 60
+    },
+    {
+      "model": "LLM (ministral-3:3b)",
+      "accuracy": 0.55,
+      "macro_f1": 0.5145,
+      "ms_per_review": 63.8,
+      "samples": 60
+    },
+    {
+      "model": "LLM (qwen2.5:3b)",
+      "accuracy": 0.4833,
+      "macro_f1": 0.4085,
+      "ms_per_review": 66.2,
+      "samples": 60
+    }
+  ]
+}
