@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.idea/
+.env
+.env.*
+*.log
+~$*
+static/generated/
+static/videos/
+static/audio/
+data/rureviews.csv
+models/*.onnx
+models/*.pt
