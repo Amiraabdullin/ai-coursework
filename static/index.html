@@ -4,15 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>local WebUI</title>
-  <!-- Google Fonts: Inter -->
+  <!-- Шрифт Inter из Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <!-- Tailwind CSS CDN -->
+  <!-- Подключение Tailwind CSS через CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons -->
+  <!-- Библиотека значков Lucide -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Marked for markdown parsing -->
+  <!-- Библиотека Marked для обработки Markdown -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
   <style>
@@ -41,7 +41,7 @@
       70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
       100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
     }
-    /* Lightbox smooth cursor */
+    /* Курсор окна просмотра изображений */
     .lightbox-viewport {
       cursor: grab;
       user-select: none;
@@ -53,11 +53,11 @@
 </head>
 <body class="bg-[#f4f5f8] text-[#1e293b] antialiased h-screen flex overflow-hidden">
 
-  <!-- ================= SIDEBAR ================= -->
+  <!-- Боковая панель -->
   <aside id="sidebar" class="w-80 bg-white border-r border-slate-200 flex flex-col justify-between flex-shrink-0 transition-all duration-300">
     <div class="flex flex-col h-full overflow-hidden">
       
-      <!-- Top Title -->
+      <!-- Заголовок панели -->
       <div class="p-4 border-b border-slate-100 flex items-center justify-between">
         <div class="flex items-center space-x-2.5">
           <div class="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shadow-sm">
@@ -67,7 +67,7 @@
         </div>
       </div>
 
-      <!-- + Новый чат Button -->
+      <!-- Кнопка «Новый чат» -->
       <div class="px-4 pt-3 pb-2">
         <button onclick="startNewChat()" class="w-full py-2.5 px-3 bg-indigo-50/70 hover:bg-indigo-100/70 border border-indigo-200/80 text-indigo-700 rounded-xl text-sm font-medium flex items-center justify-center space-x-2 transition shadow-xs group">
           <i data-lucide="plus" class="w-4 h-4 text-indigo-600 transition-transform group-hover:rotate-90 duration-200"></i>
@@ -75,7 +75,7 @@
         </button>
       </div>
 
-      <!-- Mode Selector (Scrollable) -->
+      <!-- Список режимов с прокруткой -->
       <div class="flex-1 overflow-y-auto custom-scrollbar px-3 py-2 space-y-4">
         
         <div>
@@ -84,7 +84,7 @@
           </div>
           <div class="space-y-1.5" id="modeList">
 
-            <!-- Mode 1: RAG ML -->
+            <!-- Режим поиска по базе знаний RAG -->
             <div onclick="selectMode('rag')" id="mode-rag" class="mode-item cursor-pointer p-2.5 rounded-xl border border-transparent hover:bg-slate-50 transition">
               <div class="flex items-start space-x-2.5">
                 <input type="radio" name="modeRadio" id="radio-rag" class="mt-1 text-indigo-600 focus:ring-indigo-500 pointer-events-none">
@@ -99,7 +99,7 @@
               </div>
             </div>
 
-            <!-- Mode 2: Base LLM -->
+            <!-- Режим базового диалога с языковой моделью -->
             <div onclick="selectMode('base')" id="mode-base" class="mode-item cursor-pointer p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/50 transition">
               <div class="flex items-start space-x-2.5">
                 <input type="radio" name="modeRadio" id="radio-base" checked class="mt-1 text-indigo-600 focus:ring-indigo-500 pointer-events-none">
@@ -114,7 +114,7 @@
               </div>
             </div>
 
-            <!-- Mode 3: Voice Assistant -->
+            <!-- Режим голосового ассистента -->
             <div onclick="selectMode('voice')" id="mode-voice" class="mode-item cursor-pointer p-2.5 rounded-xl border border-transparent hover:bg-slate-50 transition">
               <div class="flex items-start space-x-2.5">
                 <input type="radio" name="modeRadio" id="radio-voice" class="mt-1 text-indigo-600 focus:ring-indigo-500 pointer-events-none">
@@ -129,7 +129,7 @@
               </div>
             </div>
 
-            <!-- Mode 4: Photo / Vision -->
+            <!-- Режим распознавания объектов на фото -->
             <div onclick="selectMode('vision')" id="mode-vision" class="mode-item cursor-pointer p-2.5 rounded-xl border border-transparent hover:bg-slate-50 transition">
               <div class="flex items-start space-x-2.5">
                 <input type="radio" name="modeRadio" id="radio-vision" class="mt-1 text-indigo-600 focus:ring-indigo-500 pointer-events-none">
@@ -144,7 +144,7 @@
               </div>
             </div>
 
-            <!-- Mode 5: Art / Image Gen -->
+            <!-- Режим генерации изображений -->
             <div onclick="selectMode('art')" id="mode-art" class="mode-item cursor-pointer p-2.5 rounded-xl border border-transparent hover:bg-slate-50 transition">
               <div class="flex items-start space-x-2.5">
                 <input type="radio" name="modeRadio" id="radio-art" class="mt-1 text-indigo-600 focus:ring-indigo-500 pointer-events-none">
@@ -159,7 +159,7 @@
               </div>
             </div>
 
-            <!-- Mode 6: AI Avatar (Video) -->
+            <!-- Режим видео говорящего аватара -->
             <div onclick="selectMode('avatar')" id="mode-avatar" class="mode-item cursor-pointer p-2.5 rounded-xl border border-transparent hover:bg-slate-50 transition">
               <div class="flex items-start space-x-2.5">
                 <input type="radio" name="modeRadio" id="radio-avatar" class="mt-1 text-indigo-600 focus:ring-indigo-500 pointer-events-none">
@@ -174,7 +174,7 @@
               </div>
             </div>
 
-            <!-- Mode 7: Sentiment & Product Rating -->
+            <!-- Режим анализа тональности и рейтинга отзывов -->
             <div onclick="selectMode('sentiment')" id="mode-sentiment" class="mode-item cursor-pointer p-2.5 rounded-xl border border-transparent hover:bg-slate-50 transition">
               <div class="flex items-start space-x-2.5">
                 <input type="radio" name="modeRadio" id="radio-sentiment" class="mt-1 text-indigo-600 focus:ring-indigo-500 pointer-events-none">
@@ -192,20 +192,20 @@
           </div>
         </div>
 
-        <!-- Chat History List (Interactive Multi-Chat) -->
+        <!-- Список сохранённых чатов -->
         <div>
           <div class="flex items-center justify-between px-2 mb-2">
             <span class="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">ИСТОРИЯ ЧАТА</span>
             <button onclick="clearAllChats()" title="Очистить все диалоги" class="text-xs text-slate-400 hover:text-rose-600 transition">Очистить</button>
           </div>
           <div class="space-y-1" id="historyList">
-            <!-- Dynamic chats injected here -->
+            <!-- Сюда добавляются сохранённые чаты -->
           </div>
         </div>
 
       </div>
 
-      <!-- Bottom Status Bar -->
+      <!-- Нижняя строка состояния -->
       <div class="p-3.5 bg-slate-50 border-t border-slate-200 text-[11px] space-y-1.5 font-medium">
         <div class="flex items-center justify-between text-slate-600">
           <span>PostgreSQL (pgvector):</span>
@@ -233,10 +233,10 @@
     </div>
   </aside>
 
-  <!-- ================= MAIN CONTENT ================= -->
+  <!-- Основная область -->
   <main class="flex-1 flex flex-col h-full bg-gradient-to-b from-slate-50 via-white to-slate-100 overflow-hidden relative">
     
-    <!-- Top Header -->
+    <!-- Верхняя панель -->
     <header class="h-14 border-b border-slate-200/80 bg-white/70 backdrop-blur-md flex items-center justify-between px-6 z-10">
       <div class="flex items-center space-x-3">
         <button onclick="toggleSidebar()" title="Боковая панель" class="text-slate-400 hover:text-slate-600 transition p-1 rounded-lg hover:bg-slate-100">
@@ -247,7 +247,7 @@
         </span>
       </div>
       <div class="flex items-center space-x-3 text-xs">
-        <!-- Model Selector Dropdown -->
+        <!-- Выпадающий список моделей -->
         <div class="flex items-center space-x-2 bg-slate-100/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5 shadow-xs hover:border-indigo-300 transition">
           <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-600"></i>
           <span class="text-slate-500 font-medium text-[11px]">Модель:</span>
@@ -264,10 +264,10 @@
       </div>
     </header>
 
-    <!-- Chat Messages Scroll Area -->
+    <!-- Область прокрутки сообщений -->
     <div id="chatScrollArea" class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-6">
       
-      <!-- Welcome Screen (Shown when active chat is empty) -->
+      <!-- Экран приветствия в пустом чате -->
       <div id="welcomeScreen" class="h-full flex flex-col items-center justify-center text-center max-w-xl mx-auto space-y-4 my-auto py-12">
         <div class="inline-flex items-center space-x-1.5 px-3 py-1 bg-white rounded-full border border-slate-200 text-xs font-medium text-slate-600 shadow-sm">
           <i data-lucide="cpu" class="w-3.5 h-3.5 text-indigo-500"></i>
@@ -280,20 +280,20 @@
           Задайте любой вопрос. Ответ формируется напрямую нейросетью без обращения к базе данных.
         </p>
         
-        <!-- Quick Starter Prompts -->
+        <!-- Примеры запросов для начала диалога -->
         <div class="pt-4 flex flex-wrap justify-center gap-2 max-w-lg" id="starterPrompts">
-          <!-- Dynamically updated per mode -->
+          <!-- Содержимое меняется при выборе режима -->
         </div>
       </div>
 
-      <!-- Messages Container -->
+      <!-- Контейнер сообщений -->
       <div id="messagesContainer" class="max-w-3xl mx-auto space-y-5 hidden">
-        <!-- Messages injected here dynamically -->
+        <!-- Сюда добавляются сообщения из чата -->
       </div>
 
     </div>
 
-    <!-- Avatar Mode Active Toolbar (Photo Upload & Lip-Sync Config) -->
+    <!-- Панель аватара для загрузки фото и настройки движения губ -->
     <div id="avatarControlBar" class="hidden max-w-3xl mx-auto w-full px-6 mb-2">
       <div class="flex items-center justify-between bg-white border border-indigo-200 rounded-xl p-2.5 shadow-sm">
         <div class="flex items-center space-x-3">
@@ -330,10 +330,10 @@
       </div>
     </div>
 
-    <!-- Hidden File Input specifically for Avatar Photo Upload -->
+    <!-- Скрытое поле выбора изображения для аватара -->
     <input type="file" id="avatarFileInput" accept="image/*" class="hidden" onchange="handleAvatarFileSelected(event)">
 
-    <!-- Sentiment & Rating Batch Analysis Bar -->
+    <!-- Панель пакетного анализа отзывов -->
     <div id="sentimentControlBar" class="hidden max-w-3xl mx-auto w-full px-6 mb-2">
       <div class="bg-white/95 backdrop-blur border border-emerald-200/80 rounded-2xl p-2.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center space-x-2.5">
@@ -355,7 +355,7 @@
     </div>
     <input type="file" id="sentimentFileInput" accept=".csv,.tsv,.txt" class="hidden" onchange="handleSentimentFileSelected(event)">
 
-    <!-- Image Attachment Preview Box (if user selects an image) -->
+    <!-- Предпросмотр прикреплённого изображения -->
     <div id="imagePreviewBar" class="hidden max-w-3xl mx-auto w-full px-6 mb-2">
       <div class="flex items-center justify-between bg-white border border-indigo-200 rounded-xl p-2.5 shadow-sm">
         <div class="flex items-center space-x-3">
@@ -387,19 +387,19 @@
       </div>
     </div>
 
-    <!-- Hidden File Input for Image Upload -->
+    <!-- Скрытое поле загрузки изображения -->
     <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="handleImageSelected(event)">
 
-    <!-- Audio Element for Voice Mode Playback -->
+    <!-- Аудиоплеер для голосового режима -->
     <audio id="audioPlayer" class="hidden"></audio>
 
-    <!-- Bottom Input Area -->
+    <!-- Нижняя область ввода -->
     <div class="p-6 bg-gradient-to-t from-white via-white/90 to-transparent">
       <div class="max-w-3xl mx-auto">
         <div class="bg-white/90 backdrop-blur border border-slate-300/80 rounded-2xl shadow-lg p-2.5 transition-all focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100">
           
           <div class="flex items-center space-x-2">
-            <!-- Text Input -->
+            <!-- Поле ввода текста -->
             <input 
               type="text" 
               id="chatInput" 
@@ -409,22 +409,22 @@
               class="flex-1 bg-transparent border-0 focus:ring-0 text-sm text-slate-800 placeholder-slate-400 px-3 py-2 outline-none"
             >
 
-            <!-- Mode Badge Inside Input -->
+            <!-- Метка активного режима -->
             <div id="inputModeBadge" class="px-2.5 py-1 bg-slate-100 text-slate-600 text-xs font-medium rounded-lg border border-slate-200/80 flex items-center space-x-1 flex-shrink-0">
               <span id="badgeText">Ministral 3B</span>
             </div>
 
-            <!-- Image Attach Button -->
+            <!-- Кнопка прикрепления изображения -->
             <button onclick="document.getElementById('imageInput').click()" title="Прикрепить изображение (Ctrl+V в поле сообщения)" class="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition">
               <i data-lucide="image" class="w-4 h-4"></i>
             </button>
 
-            <!-- Microphone Button (Real-time Speech Recognition) -->
+            <!-- Кнопка голосового ввода -->
             <button id="micBtn" onclick="toggleSpeechRecording()" title="Голосовой ввод" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition">
               <i data-lucide="mic" class="w-4 h-4"></i>
             </button>
 
-            <!-- Send Button -->
+            <!-- Кнопка отправки -->
             <button onclick="sendMessage()" title="Отправить" class="p-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition shadow-sm flex items-center justify-center">
               <i data-lucide="arrow-up" class="w-4 h-4"></i>
             </button>
@@ -439,10 +439,10 @@
 
   </main>
 
-  <!-- ================= IMAGE LIGHTBOX / ZOOM VIEWER ================= -->
+  <!-- Окно просмотра и увеличения изображения -->
   <div id="imageLightbox" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden flex flex-col items-center justify-between p-4 select-none">
     
-    <!-- Top Lightbox Bar -->
+    <!-- Верхняя панель просмотра -->
     <div class="w-full flex items-center justify-between text-white px-2 py-1 max-w-6xl">
       <div class="flex items-center space-x-3">
         <span class="text-sm font-semibold tracking-wide text-slate-200" id="lightboxTitle">Просмотр фото</span>
@@ -467,7 +467,7 @@
       </div>
     </div>
 
-    <!-- Interactive Canvas / Viewport for Zoom & Pan -->
+    <!-- Область увеличения и перемещения изображения -->
     <div 
       id="lightboxViewport" 
       class="lightbox-viewport flex-1 w-full flex items-center justify-center overflow-hidden relative"
@@ -486,7 +486,7 @@
       >
     </div>
 
-    <!-- Bottom Controls & Instructions -->
+    <!-- Нижние элементы управления и подсказки -->
     <div class="text-[11px] text-slate-400 py-1 flex items-center space-x-3">
       <span>Колесико мыши: масштаб</span>
       <span>•</span>
@@ -499,24 +499,24 @@
 
   </div>
 
-  <!-- ================= SCRIPTS ================= -->
+  <!-- Скрипты интерфейса -->
   <script src="/static/review-tools.js"></script>
   <script>
-    // --- STATE MANAGEMENT ---
+    // Состояние интерфейса
     let currentMode = 'base';
     let attachedImageB64 = null;
     let isRecording = false;
     let recognition = null;
 
-    // LLM Model State
+    // Состояние языковой модели
     let selectedModel = localStorage.getItem('local_webui_selected_model') || 'ministral-3:3b';
     let availableModels = [];
 
-    // Multi-Chat State
+    // Состояние списка чатов
     let chats = [];
     let activeChatId = null;
 
-    // Lightbox Pan & Zoom State
+    // Масштаб и смещение в окне просмотра
     let zoomScale = 1.0;
     let panX = 0;
     let panY = 0;
@@ -603,7 +603,7 @@
       }
     };
 
-    // --- INITIALIZATION ---
+    // Инициализация
     document.addEventListener("DOMContentLoaded", () => {
       lucide.createIcons();
       initSpeechRecognition();
@@ -614,7 +614,7 @@
       setInterval(checkStatus, 5000);
     });
 
-    // --- MODEL SELECTION ---
+    // Выбор модели
     async function loadAvailableModels() {
       try {
         const res = await fetch('/api/models');
@@ -659,7 +659,7 @@
       if (olEl) olEl.innerText = `Готово (${displayName})`;
     }
 
-    // --- MULTI-CHAT SYSTEM ---
+    // Управление несколькими чатами
     function initChats() {
       const stored = localStorage.getItem('local_webui_chats');
       if (stored) {
@@ -670,7 +670,7 @@
         }
       }
 
-      // Seed with initial chat if none exists
+      // Создаём первый чат, если список пуст
       if (!chats || chats.length === 0) {
         const seedChat = {
           id: 'chat_' + Date.now(),
@@ -769,7 +769,7 @@
       list.innerHTML = chats.map(chat => {
         const isActive = chat.id === activeChatId;
         
-        // Mode icon
+        // Значок режима
         let icon = 'message-square';
         if (chat.mode === 'vision') icon = 'camera';
         else if (chat.mode === 'voice') icon = 'mic';
@@ -811,7 +811,7 @@
       const chat = chats.find(c => c.id === activeChatId);
       if (!chat) return;
 
-      // Sync active chat mode
+      // Синхронизируем режим текущего чата
       if (chat.mode && chat.mode !== currentMode) {
         selectMode(chat.mode, false);
       }
@@ -856,19 +856,19 @@
       sendMessage();
     }
 
-    // Toggle Sidebar
+    // Показываем или скрываем боковую панель
     function toggleSidebar() {
       const sidebar = document.getElementById('sidebar');
       sidebar.classList.toggle('-ml-80');
     }
 
-    // Select Mode
+    // Выбираем режим
     function selectMode(mode, updateChat = true) {
       const sentimentChanged = (currentMode === 'sentiment') !== (mode === 'sentiment');
       currentMode = mode;
       if (sentimentChanged && attachedImageB64) refreshReviewDraft();
       
-      // Update radio and active styles
+      // Обновляем переключатели и оформление выбранного режима
       ['rag', 'base', 'voice', 'vision', 'art', 'avatar', 'sentiment'].forEach(m => {
         const el = document.getElementById(`mode-${m}`);
         const radio = document.getElementById(`radio-${m}`);
@@ -883,14 +883,14 @@
         }
       });
 
-      // Update Header & Welcome
+      // Обновляем заголовок и экран приветствия
       const info = modeDescriptions[mode] || modeDescriptions['base'];
       document.getElementById('currentModeHeader').innerText = info.title;
       document.getElementById('badgeText').innerText = info.badge;
       document.getElementById('welcomeDescription').innerText = info.welcome;
       document.getElementById('chatInput').placeholder = info.placeholder;
 
-      // Show or hide Avatar Toolbar & Sentiment Toolbar
+      // Показываем панели аватара и анализа отзывов в нужных режимах
       const avatarBar = document.getElementById('avatarControlBar');
       if (avatarBar) {
         if (mode === 'avatar') {
@@ -910,7 +910,7 @@
         }
       }
 
-      // Update active chat mode
+      // Обновляем режим текущего чата
       if (updateChat && activeChatId) {
         const chat = chats.find(c => c.id === activeChatId);
         if (chat) {
@@ -923,7 +923,7 @@
       renderStarterPrompts();
     }
 
-    // --- IMAGE ATTACHMENT ---
+    // Прикрепление изображения
     function handleImagePaste(event) {
       const clipboard = event.clipboardData;
       if (!clipboard) return;
@@ -973,7 +973,7 @@
       refreshReviewDraft();
     }
 
-    // --- SPEECH RECOGNITION ---
+    // Распознавание речи
     function initSpeechRecognition() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (SpeechRecognition) {
@@ -1026,13 +1026,13 @@
       btn.className = 'p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition';
     }
 
-    // --- STATUS CHECK ---
+    // Проверка состояния служб
     async function checkStatus() {
       try {
         const res = await fetch('/api/status');
         const data = await res.json();
         
-        // PostgreSQL pgvector indicator
+        // Индикатор PostgreSQL с pgvector
         const pgEl = document.getElementById('status-postgres');
         if (data.postgres.status === 'connected') {
           pgEl.className = 'flex items-center space-x-1.5 font-semibold text-emerald-600';
@@ -1042,7 +1042,7 @@
           pgEl.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>Ошибка</span>';
         }
 
-        // Ollama indicator
+        // Индикатор Ollama
         const olEl = document.getElementById('status-ollama');
         const m = availableModels.find(x => x.name === selectedModel);
         const displayName = m ? m.displayName : (selectedModel.includes('qwen') ? 'Qwen 2.5' : 'Ministral 3B');
@@ -1059,7 +1059,7 @@
       }
     }
 
-    // --- SEND MESSAGE & PROCESS ---
+    // Отправка и обработка сообщения
     async function sendMessage() {
       const input = document.getElementById('chatInput');
       const img = attachedImageB64;
@@ -1068,26 +1068,26 @@
       const text = (screenshotReview ? document.getElementById('reviewDraftText').value : input.value).trim();
       if (!text && !img) return;
 
-      // Ensure active chat exists
+      // Проверяем наличие активного чата
       let currentChat = chats.find(c => c.id === activeChatId);
       if (!currentChat) {
         startNewChat();
         currentChat = chats[0];
       }
 
-      // Auto-name chat on first user message
+      // Создаём заголовок чата из первого сообщения пользователя
       if (currentChat.messages.length === 0 || currentChat.title === 'Новый диалог') {
         currentChat.title = text ? text.slice(0, 32) : 'Анализ фото';
         currentChat.mode = currentMode;
         renderHistorySidebar();
       }
 
-      // Hide welcome, show chat container
+      // Скрываем приветствие и показываем сообщения
       document.getElementById('welcomeScreen').classList.add('hidden');
       const container = document.getElementById('messagesContainer');
       container.classList.remove('hidden');
 
-      // Add user message to state & DOM
+      // Добавляем сообщение пользователя в состояние чата и в DOM
       const userMsg = {
         role: 'user',
         text: text,
@@ -1102,7 +1102,7 @@
       input.value = '';
       removeAttachedImage();
 
-      // Loading spinner
+      // Индикатор загрузки
       const loadingId = appendLoadingIndicator();
       scrollToBottom();
 
@@ -1123,7 +1123,7 @@
         const data = await res.json();
         removeLoadingIndicator(loadingId);
 
-        // Add assistant response to state & DOM
+        // Добавляем ответ ассистента в состояние чата и в DOM
         const assistantMsg = {
           role: 'assistant',
           data: data,
@@ -1134,7 +1134,7 @@
 
         appendAssistantMessageToDOM(data);
 
-        // Auto play audio for voice mode
+        // Автоматически воспроизводим ответ в голосовом режиме
         if (data.audio) {
           const player = document.getElementById('audioPlayer');
           player.src = data.audio;
@@ -1159,7 +1159,7 @@
       scrollToBottom();
     }
 
-    // --- DOM MESSAGE RENDERING ---
+    // Отрисовка сообщений в DOM
     function appendUserMessageToDOM(text, img) {
       const container = document.getElementById('messagesContainer');
       const div = document.createElement('div');
@@ -1198,7 +1198,7 @@
 
       let parsedHtml = marked.parse(data.answer || '');
 
-      // Vision Image Output with Lightbox Trigger & Zoom
+      // Результат распознавания с возможностью увеличить изображение
       let visionHtml = '';
       if (data.annotated_image) {
         visionHtml = `
@@ -1218,7 +1218,7 @@
         `;
       }
 
-      // RAG sources accordion
+      // Раскрывающийся список источников RAG
       let sourcesHtml = '';
       if (data.sources && data.sources.length > 0) {
         const sourceItems = data.sources.map(s => `
@@ -1243,7 +1243,7 @@
         `;
       }
 
-      // Voice Audio Playback button
+      // Кнопка воспроизведения голосового ответа
       let audioButtonHtml = '';
       if (data.audio) {
         audioButtonHtml = `
@@ -1256,7 +1256,7 @@
         `;
       }
 
-      // Art Generated Image Output with Lightbox Trigger & Zoom & Animate button
+      // Сгенерированное изображение с просмотром и запуском анимации
       let artHtml = '';
       if (data.generated_image) {
         artHtml = `
@@ -1282,7 +1282,7 @@
         `;
       }
 
-      // Avatar Video Output with HTML5 Video Player
+      // Отображение видео аватара в плеере HTML5
       let avatarHtml = '';
       if (data.video_url) {
         avatarHtml = `
@@ -1306,7 +1306,7 @@
         `;
       }
 
-      // Sentiment & Rating Analysis Card
+      // Карточка анализа тональности и рейтинга
       const extractedReviewHtml = data.extracted_review
         ? `<p class="mb-2 text-sm text-slate-600"><strong>Распознанный отзыв:</strong> ${escapeHtml(data.extracted_review)}</p>`
         : '';
@@ -1361,7 +1361,7 @@
         `;
       }
 
-      // Batch Sentiment Table
+      // Таблица пакетного анализа отзывов
       let batchHtml = '';
       if (data.batch_result) {
         const br = data.batch_result;
@@ -1424,7 +1424,7 @@
       player.play();
     }
 
-    // --- AVATAR SELECTION & INTERACTION ---
+    // Выбор аватара и работа с ним
     let selectedAvatar = 'girl';
     let customAvatarB64 = null;
     let customAvatarUrl = null;
@@ -1554,7 +1554,7 @@
         input.value = 'Привет! Посмотри, как я умею говорить!';
         input.focus();
       }
-      // Scroll to bottom so user sees input and active avatar
+      // Прокручиваем к полю ввода и активному аватару
       scrollToBottom();
     }
 
@@ -1585,7 +1585,7 @@
       scrollArea.scrollTop = scrollArea.scrollHeight;
     }
 
-    // --- LIGHTBOX INTERACTIVE ZOOM & PAN ---
+    // Увеличение и перемещение изображения
     function openLightbox(src, title = 'Просмотр изображения') {
       const lightbox = document.getElementById('imageLightbox');
       const img = document.getElementById('lightboxImg');
@@ -1596,7 +1596,7 @@
       img.src = src;
       downloadBtn.href = src;
 
-      // Reset transform
+      // Сбрасываем масштаб и смещение
       zoomScale = 1.0;
       panX = 0;
       panY = 0;
@@ -1664,7 +1664,7 @@
     }
 
     function initLightboxEvents() {
-      // Mouse wheel zoom
+      // Масштабирование колёсиком мыши
       const vp = document.getElementById('lightboxViewport');
       vp.addEventListener('wheel', (e) => {
         e.preventDefault();
@@ -1672,7 +1672,7 @@
         zoomLightbox(delta);
       }, { passive: false });
 
-      // Keyboard ESC
+      // Закрытие окна клавишей Escape
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           closeLightbox();
@@ -1680,7 +1680,7 @@
       });
     }
 
-    // Helper: Escape HTML
+    // Экранирование HTML
     function escapeHtml(text) {
       if (!text) return '';
       const div = document.createElement('div');

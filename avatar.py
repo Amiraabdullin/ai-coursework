@@ -22,7 +22,7 @@ ANNA_CONFIG = {
     "type": "human",
     "image": "/static/avatars/avatar_girl.jpg",
     "voice": "ru-RU-SvetlanaNeural",
-    # Sub-pixel lip seam parameters matching Anna's head posture and mouth angle
+    # Субпиксельные параметры линии смыкания губ с учётом позы головы Анны
     "cx": 252.0,
     "rx": 34.0,
     "poly_coeffs": [-0.00177402, 1.01608715, 174.49539677]
@@ -32,7 +32,7 @@ AVATAR_PRESETS = {
     "girl": ANNA_CONFIG
 }
 
-# --- FACE DETECTOR (YuNet) FOR CUSTOM AVATARS ---
+# Детектор лиц YuNet для пользовательских аватаров
 YUNET_MODEL_PATH = os.path.join(os.path.dirname(__file__), "models", "face_detection_yunet.onnx")
 face_detector = None
 if os.path.exists(YUNET_MODEL_PATH):
@@ -42,10 +42,7 @@ if os.path.exists(YUNET_MODEL_PATH):
         print(f"[YuNet Init Note] {e}")
 
 def load_avatar_image(avatar_input: str) -> np.ndarray:
-    """
-    Load avatar image from preset id, local path, web path (/static/...), or base64 data URL.
-    Returns: BGR image resized/padded to 512x512.
-    """
+    """Загружает аватар по идентификатору, локальному или веб-пути либо из данных Base64. Возвращает изображение BGR размером 512 × 512."""
     base_img = None
     if not avatar_input or avatar_input == "girl":
         if os.path.exists(ANNA_IMAGE_PATH):
@@ -70,7 +67,7 @@ def load_avatar_image(avatar_input: str) -> np.ndarray:
     if base_img is None:
         base_img = cv2.imdecode(np.fromfile(ANNA_IMAGE_PATH, dtype=np.uint8), cv2.IMREAD_COLOR)
 
-    # Clean center-crop to square then resize to 512x512
+    # Вырезаем квадрат по центру и приводим его к размеру 512 × 512
     h, w = base_img.shape[:2]
     if h != 512 or w != 512:
         min_dim = min(h, w)
@@ -82,17 +79,14 @@ def load_avatar_image(avatar_input: str) -> np.ndarray:
     return base_img
 
 def extract_avatar_mouth_params(base_img: np.ndarray, is_anna: bool) -> Tuple[float, float, np.ndarray]:
-    """
-    Computes (cx, rx, seam_y_col) for base_img.
-    seam_y_col is a 1D float32 array of shape (512,) giving the seam Y for each column X.
-    """
+    """Возвращает cx, rx и одномерный массив seam_y_col типа float32. Массив содержит координату Y линии смыкания губ для каждого из 512 столбцов изображения."""
     w = 512
     if is_anna:
         poly_seam = np.poly1d(ANNA_CONFIG["poly_coeffs"])
         seam_y_col = np.array([poly_seam(x) for x in range(w)], dtype=np.float32)
         return ANNA_CONFIG["cx"], ANNA_CONFIG["rx"], seam_y_col
 
-    # Default parameters for non-Anna custom avatars
+    # Параметры пользовательского аватара по умолчанию
     cx = 256.0
     cy = 320.0
     rx = 36.0
@@ -118,9 +112,7 @@ def extract_avatar_mouth_params(base_img: np.ndarray, is_anna: bool) -> Tuple[fl
     return cx, rx, seam_y_col
 
 def extract_avatar_eye_params(base_img: np.ndarray, is_anna: bool):
-    """
-    Computes eye center and radius parameters for natural blinking and gaze shifts.
-    """
+    """Вычисляет координаты центра и радиусы глаз для моргания и изменения взгляда."""
     if is_anna:
         return [
             {'cx': 221.7, 'cy': 216.7, 'rx': 18.0, 'ry': 11.0},
@@ -150,10 +142,7 @@ def extract_avatar_eye_params(base_img: np.ndarray, is_anna: bool):
     ]
 
 def generate_blink_curve(total_frames: int, fps: int = 25, envelope: Optional[np.ndarray] = None) -> np.ndarray:
-    """
-    Generates natural human blinking schedule (every 2.8 - 4.2 sec)
-    organically timed during speech pauses.
-    """
+    """Задаёт естественное моргание каждые 2,8–4,2 секунды с учётом пауз в речи."""
     curve = np.zeros(total_frames, dtype=np.float32)
     duration = total_frames / float(fps)
     t = 1.0
@@ -178,9 +167,7 @@ def generate_blink_curve(total_frames: int, fps: int = 25, envelope: Optional[np
     return curve
 
 def generate_gaze_trajectory(total_frames: int, fps: int = 25) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    Generates subtle organic eye gaze micro-saccades (-0.8 to +0.8 px).
-    """
+    """Создаёт мелкие движения взгляда на величину от −0,8 до 0,8 пикселя."""
     gaze_x = np.zeros(total_frames, dtype=np.float32)
     gaze_y = np.zeros(total_frames, dtype=np.float32)
     interval = int(1.8 * fps)
@@ -199,15 +186,15 @@ def generate_gaze_trajectory(total_frames: int, fps: int = 25) -> Tuple[np.ndarr
 
     return gaze_x, gaze_y
 
-# --- AUDIO SYNTHESIS & LIP-SYNC ENVELOPE ---
+# Синтез речи и огибающая движения губ
 async def synthesize_speech(text: str, voice: str, output_path: str):
-    """Generate audio MP3 using Edge-TTS with resilient retry and fallback."""
+    """Синтезирует MP3 через Edge TTS с повторами и резервным способом."""
     clean_text = text.strip()
     if not clean_text:
         clean_text = "Привет!"
 
     voices_to_try = [voice, "ru-RU-SvetlanaNeural", "ru-RU-DmitryNeural"]
-    # De-duplicate preserving order
+    # Убираем дубликаты, сохраняя исходный порядок
     seen = set()
     candidate_voices = [v for v in voices_to_try if not (v in seen or seen.add(v))]
 
@@ -228,7 +215,7 @@ async def synthesize_speech(text: str, voice: str, output_path: str):
         raise last_error
 
 def decode_audio_samples(mp3_path: str, target_rate: int = 16000) -> Tuple[np.ndarray, float]:
-    """Decode MP3 audio into 16kHz mono float32 numpy array."""
+    """Преобразует MP3 в одноканальный массив NumPy типа float32 с частотой 16 кГц."""
     container = av.open(mp3_path)
     resampler = av.AudioResampler(format='s16', layout='mono', rate=target_rate)
     
@@ -250,7 +237,7 @@ def decode_audio_samples(mp3_path: str, target_rate: int = 16000) -> Tuple[np.nd
     return raw, duration
 
 def compute_lip_envelope(audio_data: np.ndarray, duration: float, fps: int = 25) -> np.ndarray:
-    """Compute normalized and smoothed mouth opening ratio per video frame."""
+    """Вычисляет для каждого кадра нормализованную и сглаженную степень открытия рта."""
     total_frames = max(1, int(duration * fps))
     sample_rate = 16000
     samples_per_frame = sample_rate / fps
@@ -276,19 +263,19 @@ def compute_lip_envelope(audio_data: np.ndarray, duration: float, fps: int = 25)
         
     norm_rms = np.clip(raw_rms / p95, 0.0, 1.0)
     
-    # Smooth attack-decay filter (no jerky movement)
+    # Сглаживаем фазы нарастания и спада, чтобы избежать рывков
     smoothed = []
     cur = 0.0
     for val in norm_rms:
         if val > cur:
-            cur = cur * 0.40 + val * 0.60  # Responsive attack on syllables
+            cur = cur * 0.40 + val * 0.60  # Быстро увеличиваем открытие рта на слогах
         else:
-            cur = cur * 0.72 + val * 0.28  # Natural soft release on pauses
+            cur = cur * 0.72 + val * 0.28  # Плавно закрываем рот в паузах
         smoothed.append(cur)
         
     return np.array(smoothed)
 
-# --- REALISTIC SEAMLESS FRAME RENDERING FOR ANY AVATAR (LIVING ENGINE) ---
+# Отрисовка кадров аватара
 def render_avatar_frame(
     base_img: np.ndarray,
     open_val: float,
@@ -304,17 +291,11 @@ def render_avatar_frame(
     gaze_x: float,
     gaze_y: float
 ) -> np.ndarray:
-    """
-    Renders realistic living avatar with:
-    1. Organic gaze micro-saccades and natural eyelid closure (blinking).
-    2. Synchronized lip-parting along natural lip seam with realistic teeth & depth.
-    3. Multi-harmonic head micro-movement, breathing cycle, and speech emphasis nod.
-    4. Dynamic lighting adaptation (specular/ambient gradient shifting with head pose).
-    """
+    """Отрисовывает кадр со смещением взгляда, морганием, движением губ и головы. Наклон головы влияет на блики и рассеянное освещение."""
     h, w = 512, 512
     t = frame_idx / float(fps)
 
-    # 1. EYES: Gaze Micro-Saccades & Natural Eyelid Closure (Blinking)
+    # Глаза, микродвижения взгляда и смыкание век
     map_x = x_coords.copy()
     map_y = y_coords.copy()
 
@@ -325,12 +306,12 @@ def render_avatar_frame(
         dy_eye = (y_coords - ey) / ery
         r2 = dx**2 + dy_eye**2
 
-        # Gaze shift on iris/eyeball
+        # Сдвигаем область радужки, чтобы изменить направление взгляда
         eyeball_mask = np.clip(1.0 - r2, 0.0, 1.0)
         map_x += gaze_x * eyeball_mask * 0.7
         map_y += gaze_y * eyeball_mask * 0.5
 
-        # Organic eyelid closure (stretching upper eyelid skin down to meet lower lid)
+        # Опускаем верхнее веко к нижнему при моргании
         if blink_val > 0.02:
             aperture_y = (y_coords - (ey - ery * 0.8)) / (ery * 1.5)
             x_factor = np.cos(np.clip(dx, -1.0, 1.0) * (np.pi / 2.0)) * (np.abs(dx) < 1.0)
@@ -340,43 +321,43 @@ def render_avatar_frame(
 
     eye_frame = cv2.remap(base_img, map_x, map_y, cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT)
 
-    # 2. MOUTH: Organic Lip Parting along Natural Seam
+    # Рот и раскрытие губ по линии смыкания
     if open_val > 0.02:
-        dy_max = 12.0  # Max lip opening in pixels
+        dy_max = 12.0  # Максимальное открытие рта в пикселях
         dy = dy_max * open_val
 
-        # Horizontal falloff from mouth center to lip corners
+        # Уменьшаем открытие от центра рта к уголкам
         dist_x = np.abs(x_coords - cx) / rx
         weight_x = np.clip(1.0 - dist_x**2, 0.0, 1.0)
 
-        # Subtle upper lip lift (~1.5px max)
+        # Слегка поднимаем верхнюю губу, максимум примерно на 1,5 пикселя
         lift_up = 1.5 * open_val * weight_x
-        # Lower lip drop (~10.5px max)
+        # Опускаем нижнюю губу, максимум примерно на 10,5 пикселя
         drop_down = dy * weight_x
 
-        # Exact tilted gap boundaries along the lip angle
+        # Учитываем наклон линии губ при вычислении границ щели
         gap_top = seam_y_2d - lift_up
         gap_bot = seam_y_2d + drop_down
 
         m_x = x_coords.copy()
         m_y = y_coords.copy()
 
-        # Lower lip and chin (below gap_bot)
+        # Нижняя губа и подбородок под границей щели
         chin_mask = (y_coords >= gap_bot) & (weight_x > 0)
         chin_dist = np.clip((y_coords - gap_bot) / 42.0, 0.0, 1.0)
         chin_decay = np.cos(chin_dist * (np.pi / 2))
         m_y[chin_mask] = y_coords[chin_mask] - (drop_down * chin_decay)[chin_mask]
 
-        # Upper lip (above gap_top)
+        # Верхняя губа над границей щели
         up_mask = (y_coords <= gap_top) & (weight_x > 0)
         up_dist = np.clip((gap_top - y_coords) / 14.0, 0.0, 1.0)
         up_decay = np.cos(up_dist * (np.pi / 2))
         m_y[up_mask] = y_coords[up_mask] + (lift_up * up_decay)[up_mask]
 
-        # Warp face cleanly
+        # Деформируем изображение лица
         warped = cv2.remap(eye_frame, m_x, m_y, cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT)
 
-        # Gap created between parted lips
+        # Заполняем щель между раскрытыми губами
         in_gap = (y_coords > gap_top) & (y_coords < gap_bot) & (weight_x > 0.04)
 
         if np.any(in_gap) and open_val > 0.05:
@@ -385,10 +366,10 @@ def render_avatar_frame(
 
             interior = np.zeros_like(base_img, dtype=np.float32)
 
-            # Deep burgundy/dark oral shadow
+            # Тёмная бордовая тень внутри рта
             interior[in_gap] = [18, 12, 35]
 
-            # Natural ivory upper teeth row
+            # Верхний ряд зубов цвета слоновой кости
             teeth_mask = in_gap & (norm_y >= 0.10) & (norm_y <= 0.48) & (dist_x < 0.72)
             teeth_arch = np.clip(1.0 - (dist_x / 0.72)**2, 0.55, 1.0)
             teeth_b = 208.0 * teeth_arch
@@ -403,13 +384,13 @@ def render_avatar_frame(
                 channel[teeth_mask] = (val * t_factor)[teeth_mask]
                 interior[:, :, c_idx] = channel
 
-            # Central incisor separation hint
+            # Обозначаем границу между центральными резцами
             center_sep = (np.abs(x_coords - cx) < 0.75) & teeth_mask
             interior[center_sep] *= 0.82
 
             interior_blur = cv2.GaussianBlur(interior, (3, 3), 0.8)
 
-            # Feathered gap mask for organic blending
+            # Сглаживаем края маски щели
             gap_alpha = cv2.GaussianBlur(in_gap.astype(np.float32), (3, 3), 0.7)[:, :, np.newaxis]
 
             face_frame = (warped.astype(np.float32) * (1.0 - gap_alpha) + interior_blur * gap_alpha)
@@ -419,7 +400,7 @@ def render_avatar_frame(
     else:
         face_frame = eye_frame
 
-    # 3. HEAD MOTION: Breathing, Multi-Harmonic Idle Sway, Speech Nod, Roll Tilt
+    # Движения головы при дыхании, покачивании и речи
     breath_y = math.sin(t * (2.0 * math.pi / 3.6)) * 0.80
     sway_x = math.sin(t * (2.0 * math.pi / 4.4)) * 1.50 + math.cos(t * (2.0 * math.pi / 2.2)) * 0.55
     sway_y = math.cos(t * (2.0 * math.pi / 3.5)) * 0.90 + breath_y
@@ -432,7 +413,7 @@ def render_avatar_frame(
 
     moved_frame = cv2.warpAffine(face_frame, M, (w, h), borderMode=cv2.BORDER_REFLECT)
 
-    # 4. LIGHTING: Dynamic ambient/specular lighting adaptation
+    # Меняем рассеянное освещение и блики
     norm_x = (x_coords - 256.0) / 256.0
     norm_y = (y_coords - 256.0) / 256.0
     light_factor = 1.0 + 0.022 * (norm_x * (sway_x / 2.0) + norm_y * (sway_y / 2.0))
@@ -440,18 +421,13 @@ def render_avatar_frame(
 
     return final_frame
 
-# --- MAIN GENERATION PIPELINE ---
+# Основные этапы создания видео
 async def generate_avatar_video_file(
     avatar_id_or_path: str = "girl",
     text: str = "",
     voice: Optional[str] = None
 ) -> Tuple[str, float]:
-    """
-    Generate realistic living speaking video for any avatar (Anna or custom uploaded photo)
-    with automatic facial landmark detection, breathing, blinking, gaze shifts, lighting adaptation,
-    and audio-synchronized lip-sync.
-    Returns: (web_video_url, duration_seconds)
-    """
+    """Создаёт видео говорящего аватара из встроенного или загруженного изображения. Определяет ориентиры лица и синхронизирует движения губ со звуком. Возвращает URL видео и его длительность в секундах."""
     timestamp = int(time.time() * 1000)
     temp_mp3 = os.path.join(VIDEOS_DIR, f"temp_{timestamp}.mp3")
     out_mp4_name = f"avatar_{timestamp}.mp4"
@@ -460,32 +436,32 @@ async def generate_avatar_video_file(
     is_anna = (avatar_id_or_path == "girl" or not avatar_id_or_path or avatar_id_or_path == "/static/avatars/avatar_girl.jpg")
     selected_voice = voice or (ANNA_CONFIG["voice"] if is_anna else "ru-RU-SvetlanaNeural")
 
-    # 1. Load avatar image (Anna or custom photo/art)
+    # Загружаем изображение Анны или пользовательский портрет
     base_img = load_avatar_image(avatar_id_or_path)
     h, w = 512, 512
 
-    # 2. Extract facial landmarks (mouth seam and eyes)
+    # Определяем положение глаз и линии смыкания губ
     cx, rx, seam_y_col = extract_avatar_mouth_params(base_img, is_anna=is_anna)
     seam_y_2d = np.repeat(seam_y_col[np.newaxis, :], h, axis=0)
     eyes = extract_avatar_eye_params(base_img, is_anna=is_anna)
 
-    # 3. Synthesize speech via Edge-TTS
+    # Озвучиваем текст с помощью Edge TTS
     await synthesize_speech(text, selected_voice, temp_mp3)
 
-    # 4. Decode audio and compute lip-sync envelope
+    # Декодируем звук и рассчитываем огибающую движения губ
     audio_data, duration = decode_audio_samples(temp_mp3, target_rate=16000)
     fps = 25
     envelope = compute_lip_envelope(audio_data, duration, fps=fps)
     total_frames = len(envelope)
 
-    # 5. Precalculate blinking curve & gaze micro-saccades
+    # Заранее рассчитываем моргание и микродвижения взгляда
     blink_curve = generate_blink_curve(total_frames, fps=fps, envelope=envelope)
     gaze_x, gaze_y = generate_gaze_trajectory(total_frames, fps=fps)
 
-    # 6. Pre-allocated coordinate grid
+    # Заранее создаём сетку координат
     y_coords, x_coords = np.mgrid[0:h, 0:w].astype(np.float32)
 
-    # 7. Setup PyAV MP4 container (H.264 + AAC)
+    # Настраиваем контейнер MP4 с кодеками H.264 и AAC через PyAV
     out_container = av.open(out_mp4_path, mode='w')
 
     vstream = out_container.add_stream('libx264', rate=fps)
@@ -498,7 +474,7 @@ async def generate_avatar_video_file(
     astream.layout = 'stereo'
     audio_resampler = av.AudioResampler(format='fltp', layout='stereo', rate=44100)
 
-    # Re-encode audio stream
+    # Перекодируем звуковую дорожку
     in_audio = av.open(temp_mp3)
     in_astream = in_audio.streams.audio[0]
     for packet in in_audio.demux(in_astream):
@@ -512,7 +488,7 @@ async def generate_avatar_video_file(
             out_container.mux(opacket)
     in_audio.close()
 
-    # 8. Render each video frame with full living animation
+    # Отрисовываем каждый кадр анимации
     for i in range(total_frames):
         open_val = float(envelope[i])
         b_val = float(blink_curve[i])
@@ -531,13 +507,13 @@ async def generate_avatar_video_file(
         for packet in vstream.encode(video_frame):
             out_container.mux(packet)
 
-    # Flush video encoder
+    # Записываем оставшиеся кадры из буфера кодировщика
     for packet in vstream.encode(None):
         out_container.mux(packet)
 
     out_container.close()
 
-    # Clean up temp mp3
+    # Удаляем временный MP3
     try:
         if os.path.exists(temp_mp3):
             os.remove(temp_mp3)

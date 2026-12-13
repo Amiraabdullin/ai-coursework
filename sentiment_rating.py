@@ -131,7 +131,7 @@ def analyze_aspects(reviews, pipeline):
     details = [defaultdict(dict) for _ in reviews]
     pending = []
     for i, text in enumerate(reviews):
-        # Avoid mixing the polarity of different aspects across contrast clauses.
+        # Разделяем оценки разных аспектов в частях предложения с противопоставлением
         for piece in ASPECT_CLAUSE_SPLIT.split(text):
             phrase = " ".join(piece.split())
             aspects = aspect_matches(phrase)

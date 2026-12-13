@@ -224,7 +224,7 @@ def evaluate_ollama_models(X_test_sample, y_test_sample, best_tfidf_pipe):
         return []
 
     sub_results = []
-    # 1. TF-IDF baseline on same sample
+    # Базовая модель с TF-IDF на той же подвыборке
     t0 = time.perf_counter()
     preds_tfidf = best_tfidf_pipe.predict(X_test_sample)
     dt_tfidf = (time.perf_counter() - t0) * 1000 / len(X_test_sample)
@@ -236,7 +236,7 @@ def evaluate_ollama_models(X_test_sample, y_test_sample, best_tfidf_pipe):
         "samples": len(X_test_sample),
     })
 
-    # 2. Ollama zero-shot LLM comparison
+    # Сравнение с языковыми моделями Ollama без примеров в запросе
     for model_name in ["ministral-3:3b", "qwen2.5:3b"]:
         if model_name not in available:
             continue

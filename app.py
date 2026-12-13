@@ -19,14 +19,14 @@ import numpy as np
 from PIL import Image
 import edge_tts
 
-# Try importing psycopg2
+# Подключаем драйвер psycopg2 при наличии
 try:
     import psycopg2
     HAS_PSYCOPG2 = True
 except ImportError:
     HAS_PSYCOPG2 = False
 
-# Import YOLOv8 ONNX Detector
+# Подключаем детектор YOLOv8 в формате ONNX
 YOLO_MODEL = None
 try:
     from detector import YOLOv8Detector, extract_coco_targets_from_text, build_detection_summary
@@ -37,7 +37,7 @@ try:
 except Exception as e:
     print(f"[Vision] Detector load warning: {e}")
 
-# Avatar, Image Generation & Sentiment/Rating modules
+# Модули аватара, генерации изображений и анализа отзывов
 try:
     from avatar import generate_avatar_video_file, AVATAR_PRESETS
     from image_generator import generate_image_file
@@ -51,7 +51,7 @@ except Exception as e:
     HAS_SENTIMENT = False
     print(f"[Sentiment Module Warning] {e}")
 
-# COCO Russian translation dictionary
+# Русские названия классов COCO
 COCO_RU = {
     "person": "человек", "bicycle": "велосипед", "car": "машина", "motorcycle": "мотоцикл",
     "airplane": "самолет", "bus": "автобус", "train": "поезд", "truck": "грузовик",
@@ -79,7 +79,7 @@ OLLAMA_URL = "http://localhost:11434"
 CHAT_MODEL = "ministral-3:3b"
 EMBED_MODEL = "nomic-embed-text"
 
-# Ensure local traffic (Ollama) never gets routed through system/VPN HTTP_PROXY
+# Локальные запросы к Ollama должны обходить системный прокси и VPN
 for _no_proxy_key in ("NO_PROXY", "no_proxy"):
     _existing = [x.strip() for x in os.environ.get(_no_proxy_key, "").split(",") if x.strip()]
     for _host in ("localhost", "127.0.0.1", "::1"):
@@ -109,11 +109,11 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Local WebUI", lifespan=lifespan)
 
-# In-memory vector store fallback
+# Резервное векторное хранилище в памяти
 KNOWLEDGE_CHUNKS: List[Dict[str, Any]] = []
 
 def load_local_knowledge():
-    """Load the 3 ML knowledge files into chunks and compute embeddings if Ollama is available."""
+    """Загружает три файла базы знаний, разбивает их на фрагменты и вычисляет векторы при доступной Ollama."""
     global KNOWLEDGE_CHUNKS
     kb_dir = os.path.join(os.path.dirname(__file__), "knowledge")
     if not os.path.exists(kb_dir):
@@ -127,7 +127,7 @@ def load_local_knowledge():
         with open(fpath, "r", encoding="utf-8") as f:
             content = f.read()
         
-        # Split into sections/paragraphs
+        # Разбиваем текст на разделы и абзацы
         sections = [s.strip() for s in content.split("\n\n") if len(s.strip()) > 30]
         for idx, sec in enumerate(sections):
             chunks.append({
@@ -141,7 +141,7 @@ def load_local_knowledge():
     print(f"[Knowledge] Loaded {len(KNOWLEDGE_CHUNKS)} chunks from {len(files)} files.")
 
 def compute_chunk_embeddings():
-    """Compute embeddings for loaded knowledge chunks via Ollama nomic-embed-text."""
+    """Вычисляет векторы загруженных фрагментов через nomic-embed-text в Ollama."""
     for c in KNOWLEDGE_CHUNKS:
         if c["embedding"] is None:
             try:
@@ -171,14 +171,14 @@ def cosine_similarity(v1, v2):
     return dot / (norm1 * norm2)
 
 def retrieve_context_local_or_pg(query: str, k: int = 4):
-    """Retrieve top-k chunks either from PostgreSQL pgvector or in-memory fallback."""
+    """Возвращает ближайшие фрагменты из PostgreSQL с pgvector или из хранилища в памяти."""
     query_emb = None
     try:
         query_emb = get_ollama_embedding(query)
     except Exception as e:
         print(f"[Embedding Error] {e}")
 
-    # 1. Try PostgreSQL if accessible
+    # Сначала ищем в PostgreSQL, если база доступна
     if HAS_PSYCOPG2 and query_emb:
         try:
             emb_str = "[" + ",".join(str(x) for x in query_emb) + "]"
@@ -200,7 +200,7 @@ def retrieve_context_local_or_pg(query: str, k: int = 4):
         except Exception as e:
             print(f"[RAG pgvector Warning] {e}")
 
-    # 2. In-Memory fallback using cosine distance
+    # Резервный поиск в памяти по косинусному расстоянию
     if query_emb and KNOWLEDGE_CHUNKS:
         scored = []
         for c in KNOWLEDGE_CHUNKS:
@@ -209,7 +209,7 @@ def retrieve_context_local_or_pg(query: str, k: int = 4):
                 dist = 1.0 - sim
                 scored.append((c["title"], c["chunk_number"], c["content"], dist))
             else:
-                # Text matching fallback
+                # Резервное сопоставление по тексту
                 words = set(query.lower().split())
                 c_words = set(c["content"].lower().split())
                 overlap = len(words.intersection(c_words))
@@ -218,7 +218,7 @@ def retrieve_context_local_or_pg(query: str, k: int = 4):
         scored.sort(key=lambda x: x[3])
         return scored[:k]
 
-    # 3. Simple text keyword search fallback
+    # Резервный поиск по ключевым словам
     fallback = []
     for c in KNOWLEDGE_CHUNKS[:k]:
         fallback.append((c["title"], c["chunk_number"], c["content"], 0.25))
@@ -283,7 +283,7 @@ def extract_review_from_screenshot(image: str) -> str:
     if not ocr_text:
         return ""
 
-    # Review cards often place the body between the publication date and review controls.
+    # Текст отзыва часто находится между датой публикации и кнопками карточки
     card = re.search(
         r"^\s*\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|"
         r"сентября|октября|ноября|декабря)\s+\d{4}\b[^\n]*\n"
@@ -308,13 +308,13 @@ def extract_review_from_screenshot(image: str) -> str:
     return review
 
 
-# --- Pydantic Request Models ---
+# Модели запросов Pydantic
 class ChatRequest(BaseModel):
-    mode: str  # "rag", "base", "voice", "vision", "art", "avatar"
+    mode: str  # Название режима, например rag, base, voice, vision, art или avatar
     message: str
-    image: Optional[str] = None  # Base64 data URL
-    model: Optional[str] = None  # Chosen LLM model name
-    avatar: Optional[str] = "girl" # Chosen avatar preset id or image path
+    image: Optional[str] = None  # URL данных Base64
+    model: Optional[str] = None  # Название выбранной языковой модели
+    avatar: Optional[str] = "girl" # Идентификатор аватара или путь к изображению
     voice: Optional[str] = None
 
 class AvatarVideoRequest(BaseModel):
@@ -328,7 +328,7 @@ class ImageGenRequest(BaseModel):
 
 @app.get("/api/avatars")
 def get_avatar_presets():
-    """List built-in avatar presets."""
+    """Возвращает список встроенных аватаров."""
     return {
         "presets": [
             {
@@ -344,7 +344,7 @@ def get_avatar_presets():
 
 @app.post("/api/avatar/video")
 async def generate_avatar_video_endpoint(req: AvatarVideoRequest):
-    """Generate speaking avatar video with realistic lip-sync."""
+    """Создаёт видео говорящего аватара с синхронизацией губ."""
     try:
         url, dur = await generate_avatar_video_file(req.avatar, req.text, req.voice)
         return {"video_url": url, "duration": round(dur, 2)}
@@ -353,7 +353,7 @@ async def generate_avatar_video_endpoint(req: AvatarVideoRequest):
 
 @app.post("/api/generate_image")
 def generate_image_endpoint(req: ImageGenRequest):
-    """Generate high-resolution image from text description."""
+    """Создаёт изображение высокого разрешения по текстовому описанию."""
     try:
         url, enhanced = generate_image_file(req.prompt, model_llm=req.model or "ministral-3:3b")
         return {"image_url": url, "enhanced_prompt": enhanced}
@@ -361,7 +361,7 @@ def generate_image_endpoint(req: ImageGenRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 def save_review_to_postgres(review_text: str, res: Dict[str, Any]):
-    """Save analyzed review to PostgreSQL review_analytics table if available."""
+    """Сохраняет результат анализа в таблицу review_analytics при доступной PostgreSQL."""
     if not HAS_PSYCOPG2:
         return
     try:
@@ -412,7 +412,7 @@ async def review_screenshot_preview(req: ReviewScreenshotRequest):
 
 @app.post("/api/sentiment/batch")
 async def sentiment_batch_endpoint(file: UploadFile = File(...)):
-    """Batch sentiment & rating analysis for uploaded .csv or .txt reviews file."""
+    """Анализирует тональность и рейтинг отзывов из загруженного файла CSV или TXT."""
     if not HAS_SENTIMENT:
         raise HTTPException(status_code=503, detail="Модуль анализа отзывов не загружен.")
     try:
@@ -449,7 +449,7 @@ async def sentiment_batch_endpoint(file: UploadFile = File(...)):
 
 @app.get("/api/sentiment/stats")
 def sentiment_stats_endpoint():
-    """Return aggregated statistics of analyzed reviews from PostgreSQL."""
+    """Возвращает сводную статистику по отзывам из PostgreSQL."""
     if not HAS_PSYCOPG2:
         return {"total": 0, "avg_rating": 0.0, "by_sentiment": {}}
     try:
@@ -476,7 +476,7 @@ def sentiment_stats_endpoint():
 
 @app.get("/api/models")
 def get_available_models():
-    """Return list of LLM models available in Ollama."""
+    """Возвращает список языковых моделей, доступных в Ollama."""
     models_list = []
     try:
         r = OLLAMA_SESSION.get(f"{OLLAMA_URL}/api/tags", timeout=2.0)
@@ -513,8 +513,8 @@ def get_available_models():
 
 @app.get("/api/status")
 def get_status():
-    """Check PostgreSQL, Ollama, and Vision availability."""
-    # Check Ollama
+    """Проверяет доступность PostgreSQL, Ollama и распознавания объектов."""
+    # Проверяем доступность Ollama
     ollama_ok = False
     models_found = []
     try:
@@ -527,7 +527,7 @@ def get_status():
     except Exception:
         ollama_ok = False
 
-    # Check Postgres & pgvector
+    # Проверяем доступность PostgreSQL и pgvector
     postgres_ok = False
     doc_count = 0
     if HAS_PSYCOPG2:
@@ -571,7 +571,7 @@ async def chat_endpoint(req: ChatRequest):
     user_msg = req.message.strip()
     target_model = req.model or CHAT_MODEL
 
-    # Preserve modes that process attached images themselves.
+    # Учитываем режимы, которые самостоятельно обрабатывают вложенные изображения
     if mode == "vision" or (req.image and mode not in ("avatar", "art", "sentiment")):
         if not req.image:
             return {
@@ -579,9 +579,9 @@ async def chat_endpoint(req: ChatRequest):
                 "mode": "vision"
             }
         
-        # Process image
+        # Обрабатываем изображение
         try:
-            # Decode base64
+            # Декодируем данные Base64
             img_data = req.image
             if "," in img_data:
                 img_data = img_data.split(",", 1)[1]
@@ -594,12 +594,12 @@ async def chat_endpoint(req: ChatRequest):
             annotated_b64 = None
             summary = ""
 
-            # Parse user query for requested target classes (e.g. "найди только людей")
+            # Извлекаем из запроса нужные классы, например «найди только людей»
             target_classes = extract_coco_targets_from_text(user_msg)
             print(f"[Vision Query] user_msg='{user_msg}' -> target_classes={target_classes}")
 
             if YOLO_MODEL is not None:
-                # Run YOLOv8 ONNX with class filtering!
+                # Запускаем YOLOv8 и фильтруем объекты по классам
                 res_plotted, detected_counts, all_detected_counts = YOLO_MODEL.detect(
                     img,
                     conf_threshold=0.25,
@@ -609,12 +609,12 @@ async def chat_endpoint(req: ChatRequest):
                 annotated_b64 = "data:image/jpeg;base64," + base64.b64encode(buffer).decode("utf-8")
                 summary = build_detection_summary(user_msg, detected_counts, all_detected_counts, target_classes)
             else:
-                # OpenCV Haar Cascades for faces as fallback
+                # Для резервного поиска лиц используем каскады Хаара из OpenCV
                 gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
                 face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
                 faces = face_cascade.detectMultiScale(gray, 1.3, 5)
                 
-                # Check if person is allowed by filter
+                # Проверяем, разрешён ли класс «человек» фильтром
                 draw_person = True
                 if target_classes and "person" not in target_classes:
                     draw_person = False
@@ -645,7 +645,7 @@ async def chat_endpoint(req: ChatRequest):
                 "mode": "vision"
             }
 
-    # 2. RAG mode
+    # Режим поиска по базе знаний RAG
     elif mode == "rag":
         try:
             context_rows = retrieve_context_local_or_pg(user_msg, k=4)
@@ -668,7 +668,7 @@ async def chat_endpoint(req: ChatRequest):
                 "sources": sources
             }
         except Exception as e:
-            # Fallback to base model if RAG pipeline has an issue
+            # При сбое RAG обращаемся к модели напрямую
             fallback_ans = ask_ollama(
                 "Ты ассистент по машинному обучению.",
                 user_msg,
@@ -680,7 +680,7 @@ async def chat_endpoint(req: ChatRequest):
                 "sources": []
             }
 
-    # 3. Voice mode
+    # Режим голосового диалога
     elif mode == "voice":
         system = (
             "Ты голосовой ассистент. Отвечай кратко, емко, естественно и дружелюбно на русском языке. "
@@ -688,7 +688,7 @@ async def chat_endpoint(req: ChatRequest):
         )
         answer = ask_ollama(system, user_msg, model=target_model)
         
-        # Synthesize audio with edge-tts
+        # Синтезируем речь с помощью Edge TTS
         audio_b64 = None
         try:
             communicate = edge_tts.Communicate(answer, "ru-RU-SvetlanaNeural")
@@ -706,7 +706,7 @@ async def chat_endpoint(req: ChatRequest):
             "audio": audio_b64
         }
 
-    # 4. Image Generation mode (Art)
+    # Режим генерации изображений
     elif mode == "art" or mode == "image_gen":
         try:
             img_url, enhanced = generate_image_file(user_msg, model_llm=target_model)
@@ -723,12 +723,12 @@ async def chat_endpoint(req: ChatRequest):
                 "mode": "art"
             }
 
-    # 5. AI Talking Avatar mode (Anna or Custom Uploaded / Generated Photo)
+    # Режим говорящего аватара для Анны или пользовательского изображения
     elif mode == "avatar":
         avatar_target = req.image if (req.image and len(req.image) > 50) else (req.avatar or "girl")
         is_anna = (avatar_target == "girl" or avatar_target == "/static/avatars/avatar_girl.jpg")
 
-        # 1. Ask LLM for the answer
+        # Получаем ответ языковой модели
         if is_anna:
             system = "Ты Анна — дружелюбная, умная и отзывчивая девушка, цифровой ИИ-ассистент. Отвечай емко, естественно и тепло на русском языке (1-3 понятных предложения)."
         else:
@@ -738,7 +738,7 @@ async def chat_endpoint(req: ChatRequest):
 
         chosen_voice = req.voice or ("ru-RU-SvetlanaNeural" if is_anna else "ru-RU-SvetlanaNeural")
 
-        # 2. Generate video of the speaking avatar with accurate lip-sync
+        # Создаём видео с движением губ в такт речи
         video_url = None
         duration = 0.0
         try:
@@ -747,7 +747,7 @@ async def chat_endpoint(req: ChatRequest):
         except Exception as e:
             print(f"[Avatar Video Error] {e}")
 
-        # Also provide audio for browser playback
+        # Возвращаем аудио для воспроизведения в браузере
         audio_b64 = None
         try:
             communicate = edge_tts.Communicate(answer, chosen_voice)
@@ -768,7 +768,7 @@ async def chat_endpoint(req: ChatRequest):
             "avatar": "custom" if str(avatar_target).startswith("data:image/") else avatar_target
         }
 
-    # 6. Sentiment & Rating Analysis mode (Product Reviews)
+    # Режим анализа тональности и рейтинга товарных отзывов
     elif mode == "sentiment":
         if not HAS_SENTIMENT:
             return {
@@ -817,7 +817,7 @@ async def chat_endpoint(req: ChatRequest):
                 "mode": "sentiment",
             }
 
-    # 7. Base mode (Default)
+    # Базовый режим по умолчанию
     else:
         system = f"Ты полезный, умный и точный ИИ-ассистент ({target_model}). Отвечай понятно, емко и структурированно на русском языке."
         answer = ask_ollama(system, user_msg, model=target_model)
@@ -828,7 +828,7 @@ async def chat_endpoint(req: ChatRequest):
 
 @app.post("/api/tts")
 async def tts_endpoint(text: str = Form(...)):
-    """Generate speech audio MP3 for any text."""
+    """Озвучивает текст и возвращает аудио MP3."""
     try:
         communicate = edge_tts.Communicate(text, "ru-RU-SvetlanaNeural")
         audio_bytes = bytearray()
@@ -839,7 +839,7 @@ async def tts_endpoint(text: str = Form(...)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# Mount static files
+# Подключаем статические файлы
 static_dir = os.path.join(os.path.dirname(__file__), "static")
 os.makedirs(static_dir, exist_ok=True)
 app.mount("/static", StaticFiles(directory=static_dir), name="static")

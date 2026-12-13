@@ -14,8 +14,8 @@ OLLAMA_SESSION = requests.Session()
 OLLAMA_SESSION.trust_env = False
 
 def translate_to_english(text: str) -> str:
-    """Translate Russian prompt to English with high semantic accuracy."""
-    # If no cyrillic, return as is
+    """Переводит русский запрос на английский с сохранением смысла."""
+    # Возвращаем исходный запрос, если в нём нет кириллицы
     if not any('\u0400' <= c <= '\u04FF' for c in text):
         return text
 
@@ -29,7 +29,7 @@ def translate_to_english(text: str) -> str:
     except Exception as e:
         print(f"[Translate API Note] {e}")
 
-    # Fallback to local Ollama if translate API failed
+    # При сбое API перевода обращаемся к локальной Ollama
     if not translated or len(translated) < 3:
         try:
             resp = OLLAMA_SESSION.post(
@@ -61,7 +61,7 @@ def translate_to_english(text: str) -> str:
     if not translated:
         translated = text
 
-    # Fix common mistranslations
+    # Исправляем распространённые ошибки перевода
     words = translated.split()
     corrected_words = []
     for w in words:
@@ -90,11 +90,7 @@ def clean_user_prompt(text: str) -> str:
     return cleaned.strip()
 
 def build_focused_image_prompt(user_prompt: str, model_llm: str = "ministral-3:3b") -> str:
-    """
-    Build a prompt that strictly follows the user's intent:
-    - Never adds people if the user did NOT ask for people (e.g. 'sea at sunset' -> pure sea).
-    - If people/animals are explicitly asked, visibly places them in the scene.
-    """
+    """Подготавливает запрос к генератору. Люди и животные включаются в изображение согласно запросу пользователя."""
     cleaned_input = clean_user_prompt(user_prompt)
     english_raw = translate_to_english(cleaned_input)
 
@@ -139,7 +135,7 @@ def build_focused_image_prompt(user_prompt: str, model_llm: str = "ministral-3:3
         if resp.status_code == 200:
             candidate = resp.json()["message"]["content"].strip().strip('"\'')
             if len(candidate) > 10 and not candidate.startswith("I cannot"):
-                # If user did NOT want people, ensure LLM didn't hallucinate people
+                # Проверяем, не добавила ли модель людей без запроса пользователя
                 cand_lower = candidate.lower()
                 hallucinated = any(w in cand_lower for w in ["people", "person", "couple", "man", "woman", "friends", "crowd"])
                 if not has_people and hallucinated:
@@ -149,23 +145,23 @@ def build_focused_image_prompt(user_prompt: str, model_llm: str = "ministral-3:3
     except Exception as e:
         print(f"[Prompt Construction Note] {e}")
 
-    # Accurate deterministic fallback templates
+    # Резервные шаблоны с предсказуемым результатом
     low = english_raw.lower()
     if has_people:
         return f"{english_raw}, group of visible happy people in foreground, full body view, bright daylight, photography"
     elif "worm" in low or "eating" in low:
         return f"{english_raw}, cute character actively eating, close-up, centered, vibrant colors, detailed, 8k"
     else:
-        # Pure landscape, nature, object: NO people
+        # Пейзаж, природа или предмет без людей
         return f"{english_raw}, beautiful scenery, dramatic lighting, sharp focus, vibrant natural colors, ultra detailed photography, 8k"
 
 def remove_watermark_crop(image_path: str):
-    """Crop the bottom watermark (pollinations.ai logo) and resize back to 512x512."""
+    """Обрезает нижний логотип Pollinations и возвращает изображение размером 512 × 512."""
     try:
         img = cv2.imread(image_path)
         if img is not None:
             h, w = img.shape[:2]
-            # Crop bottom 34 pixels where logo sits
+            # Обрезаем нижние 34 пикселя с логотипом
             cropped = img[:h - 34, :]
             cleaned = cv2.resize(cropped, (w, h), interpolation=cv2.INTER_CUBIC)
             cv2.imwrite(image_path, cleaned)
@@ -173,9 +169,7 @@ def remove_watermark_crop(image_path: str):
         print(f"[Watermark Crop Note] {e}")
 
 def generate_image_file(prompt: str, model_llm: str = "ministral-3:3b") -> Tuple[str, str]:
-    """
-    Generate an image accurately matching the user prompt, with watermark removed.
-    """
+    """Создаёт изображение по запросу и убирает логотип."""
     focused_prompt = build_focused_image_prompt(prompt, model_llm=model_llm)
     timestamp = int(time.time() * 1000)
     out_filename = f"art_{timestamp}.jpg"
@@ -186,14 +180,14 @@ def generate_image_file(prompt: str, model_llm: str = "ministral-3:3b") -> Tuple
 
     url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width=512&height=512&nologo=true&seed={seed}"
 
-    # Try up to 2 attempts with a brief pause if rate limited
+    # При ограничении частоты повторяем запрос после короткой паузы
     for attempt in range(2):
         try:
             r = requests.get(url, timeout=25)
             if r.status_code == 200 and len(r.content) > 3000:
                 with open(out_path, "wb") as f:
                     f.write(r.content)
-                # Clean watermark logo from bottom corner
+                # Удаляем логотип из нижнего угла изображения
                 remove_watermark_crop(out_path)
                 return f"/static/generated/{out_filename}", focused_prompt
             elif r.status_code == 402 or len(r.content) < 3000:

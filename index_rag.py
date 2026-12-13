@@ -36,7 +36,7 @@ def init_postgres_table():
     with psycopg2.connect(**DB_CONFIG) as conn:
         with conn.cursor() as cur:
             cur.execute("CREATE EXTENSION IF NOT EXISTS vector;")
-            # Drop old table if schema had 4096 dims
+            # Пересоздаём таблицу, поскольку в старой схеме векторы имели 4096 измерений
             cur.execute("DROP TABLE IF EXISTS documents;")
             cur.execute("""
                 CREATE TABLE documents (
