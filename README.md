@@ -4,9 +4,14 @@
 
 ## Лабораторные материалы
 
-- [Лабораторная № 1](labs/01-rag/Лабораторная_1_оценка_RAG.docx) — оценка RAG при разных параметрах чанкинга и Top-K.
-- [ИИ-аватар](labs/ai-avatar/) — блокнот LTX-Video и LatentSync с инструкцией для Colab.
-- [Подготовка данных для регрессии](labs/regression/) — учебный пример на California Housing.
+1. [Развёртывание Local WebUI и базовый диалог](labs/01-webui/)
+2. [Запуск модели с контекстом из базы знаний (RAG)](labs/02-rag/)
+3. [Распознавание объектов на фотографии](labs/03-photo-detection/)
+4. [Голосовой ассистент](labs/04-voice/)
+5. [Генерация изображения по описанию](labs/05-photo-generation/)
+6. [Видео говорящего аватара с Lip-sync](labs/06-video-lipsync/)
+
+[Подготовка данных для регрессии](labs/regression/california_housing.py) — дополнительный учебный пример на California Housing.
 
 ## Курсовая работа
 

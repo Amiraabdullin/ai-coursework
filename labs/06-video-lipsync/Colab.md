@@ -10,7 +10,7 @@
 ## 🚀 Как запустить блокнот в Google Colab
 
 1. Откройте [Google Colab](https://colab.research.google.com/).
-2. Выберите вкладку **«Загрузить» (Upload)** и выберите файл [`notebooks/lab_ltx_latentsync.ipynb`](lab_ltx_latentsync.ipynb).
+2. Выберите вкладку **«Загрузить» (Upload)** и выберите [файл блокнота](lab_ltx_latentsync.ipynb).
 3. В меню **Среда выполнения (Runtime)** -> **Сменить тип среды выполнения (Change runtime type)** -> выберите **T4 GPU** (бесплатно).
 4. Запустите ячейки по порядку (Ctrl+F9).
 5. На выходе формируется готовый видеофайл `final_avatar_talking.mp4` со студийным качеством анимации и синхронизацией губ.
